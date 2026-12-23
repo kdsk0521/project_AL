@@ -39,6 +39,8 @@ const OP_HANDLERS = {
   gate:          (m, v) => { m.gate = v; },
 };
 
+const NUMERIC_OPS = new Set(['gainMult', 'mult', 'add', 'cap', 'thresholdMult']);
+
 function resolveEffects(traits, ctx) {
   const mods = {};
   for (const t of traits || []) {
@@ -46,6 +48,7 @@ function resolveEffects(traits, ctx) {
       if (e.when && !evalCondition(e.when, ctx)) continue;
       const m = mods[e.target] || (mods[e.target] = {});
       const h = OP_HANDLERS[e.op];
+      if (NUMERIC_OPS.has(e.op) && !Number.isFinite(e.value)) continue; // '랜덤'처럼 아직 숫자가 아닌 값
       if (h) h(m, e.value); else m._unknown = e.op;
     }
   }
@@ -82,9 +85,14 @@ function resolveBridges(traits, ctx) {
         case 'stat': {
           if (b.when && !evalCondition(b.when, ctx)) break;
           const s = out.stats[b.stat] || (out.stats[b.stat] = {});
+          if (NUMERIC_OPS.has(b.op) && !Number.isFinite(b.value)) break;
+          if (b.scaleBy) { // 상황에 비례하는 보정은 따로 모은다
+            s.scaleBy = b.scaleBy;
+            (s.scaled = s.scaled || []).push({ op: b.op, value: b.value, scaleBy: b.scaleBy });
+            break;
+          }
           const h = OP_HANDLERS[b.op];
           if (h) h(s, b.value); else s._unknown = b.op;
-          if (b.scaleBy) s.scaleBy = b.scaleBy;
           break;
         }
         case 'target':  out.targets.push(b.rule); break;
