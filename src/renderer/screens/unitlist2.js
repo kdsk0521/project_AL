@@ -101,6 +101,7 @@ module.exports = function (App) {
         <span class="act" data-cmd="train"><span class="num">[Enter]</span> 조교실로</span>
         <span class="act" data-cmd="party"><span class="num">[B]</span> 파티 편성/해제</span>
         <span class="act" data-cmd="fusion"><span class="num">[F]</span> 합체 소재로</span>
+        <span class="act" data-cmd="manage"><span class="num">[M]</span> 장비·치료·납품</span>
         <span class="act" data-cmd="back"><span class="num">[0]</span> 허브로</span>
         <span style="color:#556;font-size:12px;margin-left:auto">↑↓ 선택 이동 · 트레잇에 마우스</span>
       </div>`;
@@ -129,6 +130,7 @@ module.exports = function (App) {
       else if (e.key === 'Enter') { e.preventDefault(); this._rosterAction('train'); }
       else if (e.key === 'b' || e.key === 'B') this._rosterAction('party');
       else if (e.key === 'f' || e.key === 'F') this._rosterAction('fusion');
+      else if (e.key === 'm' || e.key === 'M') this._rosterAction('manage');
       else if (e.key === '0' || e.key === 'Escape') this._rosterAction('back');
     });
   };
@@ -137,6 +139,13 @@ module.exports = function (App) {
     const u = this.engine.getUnitInstance ? this.engine.state.ownedUnits[this._rosterSel] : null;
     switch (cmd) {
       case 'back': this.showMainHub(); break;
+      case 'manage': {
+        if (!u) return;
+        this._selectedUnitId = u.instanceId;
+        this.closePanel();
+        this.showUnitDetail();
+        break;
+      }
       case 'train': {
         if (!u) return;
         if (u.isKnockedOut) { this._renderRosterDetail('기절 상태의 유닛은 조교할 수 없다.'); return; }

@@ -421,7 +421,8 @@ class CombatSystem {
 
     // Commander system: player doesn't take direct damage in combat
     // But if all units are KO'd (loss), player takes injury
-    if (!results.won) {
+    // 도주는 부상 없음
+    if (this.battleState.result === 'lose') {
       const injury = Math.floor(this.engine.state.player.maxHp * this.engine.balance.num('combat.csv', 'commander', 'player_injury_on_wipe'));
       this.engine.state.player.hp = Math.max(0, this.engine.state.player.hp - injury);
       results.playerInjury = injury;

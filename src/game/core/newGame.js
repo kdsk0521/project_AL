@@ -217,12 +217,16 @@ class NewGamePart {
         firstPlacement: false,     // 4단계: 첫 도시 배치
         firstBoss: false,          // 5단계: 첫 보스 격파
         firstDelivery: false,      // 납품 경험
-        maintenanceWarned: false,  // 유지비 경고 표시됨
       },
+
+      // 조합·가공으로 새로 생긴 아이템 정보 (core/items.js)
+      createdItems: {},
 
       // Unit instance counter
       nextUnitInstanceId: 1
     };
+
+    this.resetItemList();
 
     // Give starter unit
     this.giveStarterUnit();

@@ -30,6 +30,7 @@ class SavesPart {
       if (saveData) {
         this.state = JSON.parse(saveData);
         this.ensureV2State();
+        this.resetItemList();
         return true;
       }
       return false;

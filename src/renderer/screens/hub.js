@@ -2,7 +2,7 @@
 
 // ============================================================
 //  v2 메인 행동 허브 (ui_mockup_main) — town 허브 대체
-//  메인 행동(1~6) = AP 1 소비 / 상시(7~9,i,t,s) = 무료 / 0 = 하루 넘기기
+//  메인 행동(1~6) = AP 1 소비 / 상시(7~9,i,t,s,h) = 무료 / 0 = 하루 넘기기
 // ============================================================
 module.exports = function (App) {
 
@@ -59,16 +59,19 @@ module.exports = function (App) {
       { key: '3', nm: '연성 공방', desc: '가공 · 조합' },
       { key: '4', nm: '연성진 (합체/추출)', desc: '印 합성 · 삼원질' },
       { key: '5', nm: '유닛 거처 방문', desc: '교류 · 호감도' },
-      { key: '6', nm: '광장 (전서)', desc: '유닛 구매 · 납품' },
+      { key: '6', nm: '광장 (전서)', desc: '유닛 구매' },
     ];
     const freeActs = [
-      { key: '7', nm: '유닛 명부', desc: '상태 확인 · 배치 변경' },
+      { key: '7', nm: '유닛 명부', desc: '상태 확인 · 편성 · 장비 · 치료 · 납품' },
       { key: '8', nm: '도시 / 시설', desc: '배치 · 강화' },
       { key: '9', nm: '전수서 (레시피)', desc: '발견한 레시피' },
       { key: 'i', nm: '인벤토리', desc: '소지품 확인' },
       { key: 't', nm: '도구 관리', desc: '도구 부품 · 업그레이드' },
       { key: 's', nm: '저장', desc: '슬롯 저장' },
     ];
+    const p = s.player;
+    if (p.hp < p.maxHp) freeActs.push({ key: 'h', nm: '연금술사 회복', desc: `HP ${p.hp}/${p.maxHp} · 물약/스프 사용` });
+    const hint = eng.getTutorialHint();
 
     const html = `
       <div class="v2-header">
@@ -106,6 +109,7 @@ module.exports = function (App) {
           <h4>관측소 — 활성 印</h4>
           <div class="v2-ev"><span class="tag">◈</span> 이번 달 활성 印 <b style="color:#c8b0e0">${sigNames.join(' · ')}</b> — <span style="color:#9aa">해당 印 유닛 경험치·납품가 ↑</span></div>
           <h4>알림 / 이벤트</h4>
+          ${hint ? `<div class="v2-ev">💡 ${hint}</div>` : ''}
           ${events.map(e => `<div class="v2-ev">${e}</div>`).join('')}
           <h4>자원</h4>
           <div class="v2-row"><span class="lbl">영혼력</span><div class="v2-bar b-soul"><i style="width:${Math.min(100, s.soulPower / soulMax * 100)}%"></i></div><span class="val">${s.soulPower.toLocaleString()}</span></div>
@@ -114,7 +118,7 @@ module.exports = function (App) {
         </div>
       </div>
       <div class="v2-log" id="hub-log">${this._hubLog.map(l => `<div class="l ${l.cls}">${l.text}</div>`).join('')}</div>
-      <div class="v2-hint">메인 행동(1~6) = 행동 1 소비 · 상시(7~9, i/t/s) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
+      <div class="v2-hint">메인 행동(1~6) = 행동 1 소비 · 상시(7~9, i/t/s/h) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
 
     const el = this.openPanel('hub', html);
     el.querySelectorAll('.v2-act').forEach(a => {
@@ -123,7 +127,7 @@ module.exports = function (App) {
     const logEl = document.getElementById('hub-log');
     if (logEl) logEl.scrollTop = logEl.scrollHeight;
     this.setPanelKeys((e) => {
-      if (/^[0-9its]$/.test(e.key)) { e.preventDefault(); this.handleHub(e.key); }
+      if (/^[0-9itsh]$/.test(e.key)) { e.preventDefault(); this.handleHub(e.key); }
     });
     this.updateStatus();
   };
@@ -188,13 +192,25 @@ module.exports = function (App) {
       case '9': this.closePanel(); this.showRecipeList(); break;
       case 'i': this.closePanel(); this.showInventory(); break;
       case 't': this.closePanel(); this.showToolManagement(); break;
-      case 's': this.closePanel(); this.clearOutput(); this.doSaveGame(); this.currentScreen = 'town'; break;
+      case 's': this.closePanel(); this.showSaveSlots(); break;
+      case 'h': {
+        const p = eng.state.player;
+        if (p.hp >= p.maxHp) return;
+        if (!this._playerHealItems().length) {
+          this._hubAddLog('회복 아이템이 없다. 물약이나 스프를 만들어보자.', 'warn');
+          this.showMainHub();
+          return;
+        }
+        this.closePanel();
+        this.showHealPlayer();
+        break;
+      }
       case '0': this.hubAdvanceDay(); break;
       default: break;
     }
   };
 
-  // 하루 넘기기 — town.js doAdvanceDay의 허브판
+  // 하루 넘기기
   App.prototype.hubAdvanceDay = function () {
     const eng = this.engine;
     const prevDay = eng.state.day, prevMonth = eng.state.month;
@@ -274,7 +290,7 @@ module.exports = function (App) {
     this.setPanelKeys((e) => { if (e.key === '0' || e.key === 'Escape') this.showMainHub(); });
   };
 
-  // ── town 허브를 v2 허브로 대체 ──
+  // ── 다른 화면에서 '마을로 돌아가기' ──
   App.prototype.showTownMenu = function () {
     this.showMainHub();
   };

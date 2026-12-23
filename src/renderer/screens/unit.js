@@ -385,7 +385,7 @@ module.exports = function (App) {
         if (result.success) {
           self.print(result.message, 'success');
           self.updateStatus();
-          self.showUnitManagement();
+          self.keepMessages(function () { self.showUnitManagement(); });
         } else {
           self.print(result.reason, 'error');
           self.showUnitDetail();
@@ -501,7 +501,7 @@ module.exports = function (App) {
       this.printBlank();
       this.setActions([{key:'0', label:'돌아가기'}]);
       this.updateStatus();
-      this.showUnitManagement();
+      this.keepMessages(() => this.showUnitManagement());
     } else {
       this.print('합체를 취소했습니다.', 'dim');
       this.showUnitDetail();

@@ -102,6 +102,15 @@ module.exports = function (App) {
     this.outputEl.innerHTML = '';
   };
 
+  // 화면을 새로 그려도 방금 입력(> 명령)에 대한 결과 문구는 아래에 남긴다
+  App.prototype.keepMessages = function (redraw) {
+    const nodes = [...this.outputEl.children];
+    const lastCmd = nodes.map(n => n.classList.contains('command')).lastIndexOf(true);
+    redraw();
+    if (lastCmd >= 0) this.outputEl.append(...nodes.slice(lastCmd + 1));
+    this.outputEl.scrollTop = this.outputEl.scrollHeight;
+  };
+
   // ── Tag / Part helpers ──
 
   App.prototype._printTagSummary = function (item) {
@@ -221,15 +230,17 @@ module.exports = function (App) {
   App.prototype._quickCommand = function (label) {
     switch (label) {
       case '\uc778\ubca4\ud1a0\ub9ac':
-        if (this.currentScreen === 'town' || this.currentScreen === 'crafting') {
+        if (this.currentScreen === 'hub') {
+          this.handleHub('i');
+        } else if (this.currentScreen === 'crafting') {
           this.showInventory();
         } else {
           this.print('(\ud604\uc7ac \ud654\uba74\uc5d0\uc11c\ub294 \uc778\ubca4\ud1a0\ub9ac\ub97c \uc5f4 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4)', 'dim');
         }
         break;
       case '\uc720\ub2db':
-        if (this.currentScreen === 'town') {
-          this.showUnitManagement();
+        if (this.currentScreen === 'hub') {
+          this.handleHub('7');
         } else {
           this.print('(\ud604\uc7ac \ud654\uba74\uc5d0\uc11c\ub294 \uc720\ub2db \uad00\ub9ac\ub97c \uc5f4 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4)', 'dim');
         }

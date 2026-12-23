@@ -5,7 +5,6 @@
 //   1) modules에 파일을 한 줄 추가하고
 //   2) handlers에 '화면 이름: 입력을 받을 함수 이름'을 한 줄 추가한다.
 
-// 뒤에 오는 파일이 앞의 같은 이름 함수를 덮어쓴다 (hub가 town의 마을 메뉴를 대체).
 const modules = [
   require('./debug'),
   require('./menu'),
@@ -32,7 +31,8 @@ const handlers = {
   main_menu:           'handleMainMenu',
   new_game_slot:       'handleNewGameSlot',
   intro:               'handleIntro',
-  town:                'handleTown',
+  save_slot:           'handleSaveSlot',
+  heal_player:         'handleHealPlayer',
   dungeon_prep:        'handleDungeonPrep',
   dungeon_node:        'handleDungeonNode',
   encounter:           'handleEncounter',

@@ -11,6 +11,7 @@ const PARTS = [
   require('./core/newGame'),    // 새 게임 시작 상태
   require('./core/units'),      // 유닛 만들기·찾기
   require('./core/inventory'),  // 재료 가방
+  require('./core/items'),      // 만들어진 아이템 등록
   require('./core/tools'),      // 도구 등급·보너스
   require('./core/actions'),    // 하루 행동·스태미나·체력
   require('./core/calendar'),   // 하루/한 달 넘기기
@@ -26,6 +27,7 @@ class GameEngine {
     this.balance = new BalanceLoader();
     this.colors = require('./data/colors.json');
     this.data = this.loadGameData();
+    this.baseMaterials = [...this.data.materials]; // 표에 있는 아이템만
     this.eventQueue = new EventQueue(this);
     this.fusionTable = this.buildFusionTable();
   }

@@ -1,6 +1,9 @@
 'use strict';
 
 // Crafting System - Processing (tag transformation) + Combining (tag-based)
+// 가공품 id 끝에 붙는 표시
+const PROCESS_SUFFIX = { furnace: '_FIRED', crusher: '_CRUSHED', compressor: '_COMPRESSED' };
+
 class CraftingSystem {
   constructor(engine) {
     this.engine = engine;
@@ -152,8 +155,7 @@ class CraftingSystem {
     };
 
     // ID format
-    const suffixMap = { furnace: '_FIRED', crusher: '_CRUSHED', compressor: '_COMPRESSED' };
-    const resultId = `${mat.id}${suffixMap[equipmentId] || '_PROC'}`;
+    const resultId = `${mat.id}${PROCESS_SUFFIX[equipmentId] || '_PROC'}`;
     const resultName = this.generateName(resultTags);
 
     // Register as a material if not already exists
@@ -167,7 +169,7 @@ class CraftingSystem {
 
     const existing = this.engine.data.materials.find(m => m.id === resultId);
     if (!existing) {
-      this.engine.data.materials.push({
+      this.engine.registerItem({
         id: resultId,
         name: resultName,
         tier: resultTier,
@@ -219,16 +221,7 @@ class CraftingSystem {
       // v4.8: 5쌍+ 붕괴 — 마력촉매(엘릭서 결)면 까마귀 머리(고정 아이템), 아니면 일반 미지 결과물
       const _allT = [...(combinedTags.functions || []), ...(combinedTags.elements || []), ...(combinedTags.forms || [])];
       if (_allT.includes('마력촉매')) {
-        let caput = this.engine.data.materials.find(m => m.id === 'MAT_CAPUT_CORVI');
-        if (!caput) {
-          caput = {
-            id: 'MAT_CAPUT_CORVI', name: '미지 침전물', tier: 1,
-            tags: { functions: [], elements: [], forms: [] }, category: 'unknown',
-            source: '양조 붕괴',
-            lore: '까마귀 머리(caput corvi) — 다섯 겹의 모순이 한 그릇 안에서 무너져 내린 검은 앙금. 연구소라면 무언가 읽어낼 수 있을지도 모른다.'
-          };
-          this.engine.data.materials.push(caput);
-        }
+        const caput = this.caputCorvi();
         this.engine.addMaterial('MAT_CAPUT_CORVI', 1);
         return { success: true, result: caput, type: 'collapse', contradictions };
       }
@@ -242,7 +235,7 @@ class CraftingSystem {
         category: 'unknown',
         lore: '해석할 수 없는 무언가가 만들어졌다.'
       };
-      this.engine.data.materials.push(unknownResult);
+      this.engine.registerItem(unknownResult);
       this.engine.addMaterial(unknownId, 1);
       return { success: true, result: unknownResult, type: 'unknown', contradictions };
     }
@@ -251,6 +244,62 @@ class CraftingSystem {
     const result = this.createCombinedItem(matA, matB, combinedTags, contradictions);
     this.engine.addMaterial(result.id, 1);
     return { success: true, result, type: 'normal', contradictions };
+  }
+
+  // 까마귀 머리 — 엘릭서 결이 무너졌을 때 나오는 고정 아이템
+  caputCorvi() {
+    const known = this.engine.data.materials.find(m => m.id === 'MAT_CAPUT_CORVI');
+    return known || this.engine.registerItem({
+      id: 'MAT_CAPUT_CORVI', name: '미지 침전물', tier: 1,
+      tags: { functions: [], elements: [], forms: [] }, category: 'unknown',
+      source: '양조 붕괴',
+      lore: '까마귀 머리(caput corvi) — 다섯 겹의 모순이 한 그릇 안에서 무너져 내린 검은 앙금. 연구소라면 무언가 읽어낼 수 있을지도 모른다.'
+    });
+  }
+
+  // 예전 저장 파일에는 만든 아이템의 id와 수량만 있다. id에 적힌 재료로 정보를 다시 만든다
+  restoreMissingItems() {
+    for (const id of this.engine.findUnknownItemIds()) this._rebuildItem(id);
+  }
+
+  _rebuildItem(id) {
+    const known = this.engine.data.materials.find(m => m.id === id);
+    if (known) return known;
+    if (id === 'MAT_CAPUT_CORVI') return this.caputCorvi();
+
+    // 미지의 결과물은 id에 재료가 없어 태그를 되살릴 수 없다
+    if (id.startsWith('UNK_')) {
+      return this.engine.registerItem({
+        id, name: '미지의 결과물', tier: 1, category: 'unknown',
+        tags: { functions: [], elements: [], forms: [] },
+        lore: '해석할 수 없는 무언가가 만들어졌다.'
+      });
+    }
+
+    // 조합품: CRAFT_<재료A>_<재료B>
+    if (id.startsWith('CRAFT_')) {
+      const rest = id.slice('CRAFT_'.length);
+      for (let i = rest.indexOf('_'); i !== -1; i = rest.indexOf('_', i + 1)) {
+        const idB = rest.slice(i + 1);
+        if (!/^(CRAFT|MAT|ITEM|UNK)_/.test(idB)) continue;
+        const matA = this._rebuildItem(rest.slice(0, i));
+        const matB = matA && this._rebuildItem(idB);
+        if (!matB) continue;
+        const tags = this.mergeTags(matA.tags, matB.tags);
+        return this.createCombinedItem(matA, matB, tags, this.countContradictions(tags));
+      }
+    }
+
+    // 가공품: <재료>_FIRED 등
+    for (const [equipmentId, suffix] of Object.entries(PROCESS_SUFFIX)) {
+      if (!id.endsWith(suffix)) continue;
+      const mat = this._rebuildItem(id.slice(0, -suffix.length));
+      if (mat) {
+        this.applyProcessingRules(mat, equipmentId);
+        return this.engine.data.materials.find(m => m.id === id);
+      }
+    }
+    return null;
   }
 
   checkSpecialRecipe(matIdA, matIdB) {
@@ -275,7 +324,7 @@ class CraftingSystem {
               category: recipe.category,
               effect: recipe.effect
             };
-            this.engine.data.materials.push(existing);
+            this.engine.registerItem(existing);
           }
           return existing;
         }
@@ -372,7 +421,7 @@ class CraftingSystem {
       item.effect = { type: 'elixir', color: elx.color, density: item.tier, desc: '시설 강화 재료 (' + elx.color + '화 · 밀도 ' + item.tier + ')' };
     }
 
-    this.engine.data.materials.push(item);
+    this.engine.registerItem(item);
     return item;
   }
 
@@ -601,7 +650,7 @@ class CraftingSystem {
         effect: recipe.effect,
         lore: recipe.lore
       };
-      this.engine.data.materials.push(result);
+      this.engine.registerItem(result);
     }
 
     this.engine.addMaterial(recipe.resultId, 1);
