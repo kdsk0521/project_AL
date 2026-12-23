@@ -29,7 +29,9 @@ class CombatSystem {
 
   toBattleUnit(unit, isAlly) {
     const ap = key => this.engine.balance.num('combat.csv', 'ap_system', key);
-    const apFromSpeed = Math.min(ap('max_ap'), Math.max(ap('min_ap'), Math.floor(unit.spd / ap('speed_divisor')) + ap('speed_base_add')));
+    const spdStat = this._unitBridges(unit).stats['속도'];
+    const spd = unit.spd * (spdStat && spdStat.mult != null ? spdStat.mult : 1);
+    const apFromSpeed = Math.min(ap('max_ap'), Math.max(ap('min_ap'), Math.floor(spd / ap('speed_divisor')) + ap('speed_base_add')));
     return {
       instanceId: unit.instanceId || unit.unitId,
       name: unit.name,
@@ -88,7 +90,7 @@ class CombatSystem {
 
     // Apply damage (skip already KO'd targets) + special 명중 부여
     for (const action of allActions) {
-      if (action.target && !action.target.isKO && action.actor && !action.actor.isKO && action.damage >= 0 && action.target !== action.actor) {
+      if (action.target && !action.target.isKO && action.actor && !action.actor.isKO && action.damage >= 0 && !action.missed && action.target !== action.actor) {
         CS.onHit(action, action.actor._spCache || {}, action.target._spCache || {}, log);
       }
       if (action.target && action.damage > 0 && !action.target.isKO) {
@@ -235,9 +237,14 @@ class CombatSystem {
   // v2: 유닛의 트레잇 객체 → resolveBridges (engine.data.traits 레지스트리에서 조회)
   _unitBridges(unit) {
     const reg = (this.engine && this.engine.data && this.engine.data.traits) || [];
-    const ids = new Set([...(unit.traits || []), ...(unit.personalityTraits || [])]);
+    const ids = new Set([...(unit.traits || []), ...(unit.personalityTraits || [])].map(t => typeof t === 'object' ? t.id : t));
     const objs = reg.filter(t => ids.has(t.id) || ids.has(t.name));
-    const ctx = { hpPct: unit.maxHp ? unit.hp / unit.maxHp : 1, 성향: unit.성향 || null };
+    const ctx = {
+      hpPct: unit.maxHp ? unit.hp / unit.maxHp : 1,
+      성향: unit.성향 || null,
+      동석: unit.isAlly ? ['주인'] : [], // 아군은 연금술사가 곁에서 지휘한다
+      피격: true // 방어 보정은 맞을 때만 쓰인다
+    };
     return R.resolveBridges(objs, ctx);
   }
   _aggro(unit) {
@@ -282,36 +289,40 @@ class CombatSystem {
     const traitData = this.engine.data.traits;
     if (!traitData) return null;
 
+    const usable = [];
     for (const traitId of (unit.traits || [])) {
       const trait = traitData.find(t => t.id === traitId && t.category === '전투');
-      if (trait && trait.apCost <= remainingAp) {
-        return trait;
-      }
+      // 피해 배율이 0인 트레잇은 지속 효과라 공격 스킬로 쓰지 않는다
+      if (trait && trait.damageMultiplier > 0 && trait.apCost <= remainingAp) usable.push(trait);
     }
-    return null;
+    return usable.length ? usable[Math.floor(Math.random() * usable.length)] : null;
   }
 
   executeBasicAttack(attacker, target) {
     const sp = attacker._spCache || (attacker._spCache = CS.collect(this._unitBridges(attacker)));
-    const mods = CS.attackMods(attacker, target, sp, target.defenseProfile.physical, { round: this.battleState.round, skillId: 'basic', extraAp: 0 });
-    const atkEff = attacker._atkDownActive ? attacker.atk * 0.85 : attacker.atk;
-    const damage = mods.missed ? 0 : Math.floor(this.calcDamage(atkEff, mods.defValue, 1.0) * mods.multBonus * mods.critMult);
+    const stats = this._statMods(attacker, target, '물리');
+    const mods = CS.attackMods(attacker, target, sp, target.defenseProfile.physical, { round: this.battleState.round, skillId: 'basic', extraAp: 0, ...stats });
+    const atkEff = (attacker._atkDownActive ? attacker.atk * 0.85 : attacker.atk) * stats.atkMult;
+    const damage = mods.missed ? 0 : Math.floor(this.calcDamage(atkEff, mods.defValue, 1.0) * mods.multBonus * mods.critMult * stats.damageRate);
     (attacker._ykGain = attacker._ykGain || []).push(['공격숙련', '물리']); // 역가: 행위→속성 숙련
     return {
       actor: attacker,
       target,
       damage,
+      missed: mods.missed,
       element: '물리',
       apCost: 1,
       logEntry: {
         type: 'action',
-        text: `${attacker.name}의 공격 → ${target.name}에게 ${damage} 데미지`
+        text: mods.missed
+          ? `${attacker.name}의 공격 → ${target.name}이(가) 피했다`
+          : `${attacker.name}의 공격 → ${target.name}에게 ${damage} 데미지`
       }
     };
   }
 
   executeSkill(attacker, target, skill) {
-    const element = skill.element || null;
+    const element = skill.element && skill.element !== 'None' ? skill.element : null;
     let defValue = target.defenseProfile.physical;
     if (element && target.defenseProfile[element] !== undefined) {
       defValue = target.defenseProfile[element];
@@ -320,21 +331,50 @@ class CombatSystem {
     const sp = attacker._spCache || (attacker._spCache = CS.collect(this._unitBridges(attacker)));
     const extraAp = sp.allInStrike ? Math.max(0, (attacker.ap || 0) - (skill.apCost || 2)) : 0;
     if (extraAp > 0) attacker.ap = skill.apCost || 2; // 올인: 남은 AP 전소비
-    const mods = CS.attackMods(attacker, target, sp, defValue, { round: this.battleState.round, skillId: skill.id || skill.name, extraAp });
+    const stats = this._statMods(attacker, target, element || '물리');
+    const mods = CS.attackMods(attacker, target, sp, defValue, { round: this.battleState.round, skillId: skill.id || skill.name, extraAp, ...stats });
     const atkValue = element ? skill.power || attacker.atk : attacker.atk;
-    const atkEff = attacker._atkDownActive ? atkValue * 0.85 : atkValue;
-    const damage = mods.missed ? 0 : Math.floor(this.calcDamage(atkEff, mods.defValue, skill.multiplier || 1.2) * mods.multBonus * mods.critMult);
+    const atkEff = (attacker._atkDownActive ? atkValue * 0.85 : atkValue) * stats.atkMult;
+    const damage = mods.missed ? 0 : Math.floor(this.calcDamage(atkEff, mods.defValue, skill.damageMultiplier || 1.2) * mods.multBonus * mods.critMult * stats.damageRate);
     (attacker._ykGain = attacker._ykGain || []).push(['공격숙련', element || '물리']);
     return {
       actor: attacker,
       target,
       damage,
+      missed: mods.missed,
       element: element || '물리',
       apCost: skill.apCost || 2,
       logEntry: {
         type: 'skill',
-        text: `${attacker.name}의 「${skill.name}」 → ${target.name}에게 ${damage} ${element ? `(${element})` : ''} 데미지`
+        text: mods.missed
+          ? `${attacker.name}의 「${skill.name}」 → ${target.name}이(가) 피했다`
+          : `${attacker.name}의 「${skill.name}」 → ${target.name}에게 ${damage} ${element ? `(${element})` : ''} 데미지`
       }
+    };
+  }
+
+  // 트레잇의 스탯 보정 (traits.csv bridges의 stat|...) — 공격하는 쪽의 공격·치명, 맞는 쪽의 방어·회피·속성 방어
+  _statMods(attacker, target, element) {
+    const atk = this._unitBridges(attacker).stats;
+    const def = this._unitBridges(target).stats;
+    const mult = (stats, key) => {
+      const s = stats[key] || {};
+      let m = s.mult == null ? 1 : s.mult;
+      // 잃은 체력 비례: ×1.03이면 체력을 10% 잃을 때마다 +3%
+      for (const x of s.scaled || []) {
+        if (x.scaleBy === 'missingHpPct') m *= 1 + (x.value - 1) * 10 * (1 - attacker.hp / attacker.maxHp);
+      }
+      return m;
+    };
+    const add = (stats, key) => (stats[key] && stats[key].add) || 0;
+    const cap = key => this.engine.balance.num('combat.csv', 'trait_stat_caps', key);
+    const reduction = Math.min(cap('max_reduction'), add(def, 'defense.' + element) + add(def, '피해감소'));
+    return {
+      atkMult: mult(atk, 'ATK') * mult(atk, '전체'),
+      critAdd: add(atk, '크리티컬'),
+      defMult: mult(def, 'DEF') * mult(def, 'defense.' + element) * mult(def, '전체'),
+      evasion: Math.min(cap('max_evasion'), add(def, '회피')),
+      damageRate: 1 - reduction // 속성 방어가 음수(약점)면 피해가 늘어난다
     };
   }
 

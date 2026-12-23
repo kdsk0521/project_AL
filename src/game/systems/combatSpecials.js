@@ -28,14 +28,15 @@ function attackMods(attacker, target, sp, defValue, ctx) {
   let mult = 1, crit = 1, missed = false;
   // 명중: 공격자에게 걸린 accDown 상태 vs accUp
   const accDown = (aSt.turns.accDown || 0) > 0 ? 0.2 : 0;
-  const acc = 0.95 + (sp.accUp || 0) - accDown;
+  const acc = 0.95 + (sp.accUp || 0) - accDown - (ctx.evasion || 0);
   if (Math.random() > acc) missed = true;
   // 치명
-  if (Math.random() < (sp.critUp || 0)) crit = 1.5;
+  if (Math.random() < (sp.critUp || 0) + (ctx.critAdd || 0)) crit = 1.5;
   // 방어 관통·최저 슬롯·셰레드
   if (sp.hitLowestSlot && target.defenseProfile) {
     defValue = Math.min(...Object.values(target.defenseProfile));
   }
+  defValue *= ctx.defMult == null ? 1 : ctx.defMult;
   defValue = Math.max(0, defValue * (1 - (sp.defPierce || 0)) - (tSt.defShred || 0));
   // 선제(1라운드) 보정
   if (ctx.round === 1 && sp.firstStrike && !collect_has(target, 'ambushImmune')) mult *= 1 + sp.firstStrike;

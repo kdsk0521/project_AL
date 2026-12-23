@@ -38,10 +38,23 @@ src/
 | 넣을 것 | 할 일 |
 |---|---|
 | 조교 행위 | `balance/actions.csv`에 한 줄 |
+| 트레잇 | `balance/traits.csv`에 한 줄. 효과는 아래 이름을 쓰면 바로 작동 |
 | 성인 특성의 조교 반응 | `systems/trainingReactions.js`에 함수 하나 |
 | 게임 시스템 | `systems/`에 파일 + `systems/index.js`에 한 줄 |
 | 화면 | `screens/`에 파일 + `screens/index.js`에 두 줄 |
 | 공용 기본 기능 | `core/`에 파일 + `engine.js`의 PARTS에 한 줄 |
+
+## 트레잇 효과가 작동하는 이름 (`traits.csv`)
+
+| 효과 | 쓰는 이름 | 읽는 곳 |
+|---|---|---|
+| 조교 상태 상승 배율 | `조교\|global.연모·복종·음란·공포·반감·전체` | `systems/training.js` |
+| 감도 상승 배율 | `조교\|감도`, `감도.전부위`, `감도.입·가슴·V·C·애널·피부` | `systems/training.js` |
+| 호감도 상승 배율 | `관계\|호감도` | `core/traits.js` |
+| 전투 보정 | `stat\|ATK·DEF·속도(mult)`, `회피·크리티컬·피해감소·defense.속성(add)` | `systems/combat.js` |
+| 전투 특수 효과 | `special\|...` | `systems/combatSpecials.js` |
+
+아직 숫자가 아닌 값(`랜덤`, `변동` 등)과 `노출`·`주기`처럼 게임에 없는 상황을 조건으로 쓴 효과는 무시된다.
 
 ## 지킬 것
 

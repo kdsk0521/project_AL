@@ -61,3 +61,9 @@ player_injury_on_wipe,0.2
 ; 전투 전역 상수 (밸런싱 패스 2026-08-07 — 시뮬 근거 ledger §10)
 [combat_constants]
 damageScale,0.6
+
+; === 트레잇 스탯 보정 상한 (잠정) ===
+; max_evasion: 회피를 아무리 쌓아도 이만큼까지, max_reduction: 피해 감소 합계 상한
+[trait_stat_caps]
+max_evasion,0.5
+max_reduction,0.8

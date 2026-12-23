@@ -11,7 +11,7 @@
 //   AT_GUARD_RELEASE — 보호벽 해제: 해금 시 연모 대량 상승
 //   AT_REFINED_SENSITIVITY — 정제감도: 최고 1개만 유지, 나머지 감소
 //   AT_EXCESS_ACCUMULATION — 과잉축적: 경험치 1.5배
-//   AT_INFILTRATION_SENSE — 침투감도: 순서 강제 (getAvailableParts에서 처리)
+//   AT_INFILTRATION_SENSITIVITY — 침투감도: 순서 강제 (getAvailableParts에서 처리)
 //   AT_DISSECTION_PART 부위분리, AT_ANESTHESIA_SENSE 마취감도, AT_ANATOMY_SENSE 해부감도, AT_PERSISTENT_TRACKING 집요추적
 const REACTIONS = {
   // 미경험: 첫 자극에 큰 변동폭
@@ -73,8 +73,9 @@ const REACTIONS = {
   AT_SENSORY_CONFUSION(c, T) {
     const { primaryPart, extraText } = c;
     const otherParts = T.PARTS.filter(p => p !== primaryPart);
-    targetPart = otherParts[Math.floor(Math.random() * otherParts.length)];
+    const targetPart = otherParts[Math.floor(Math.random() * otherParts.length)];
     extraText.push(`자극한 부위가 아닌 ${T.PART_NAMES[targetPart]}의 감도가 올랐다!`);
+    c.redirectPart = targetPart;
   },
 
   // S기질: 복종 하락, 공포가 높으면 복종 상승

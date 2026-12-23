@@ -10,6 +10,7 @@ const PARTS = [
   require('./core/gameData'),   // 표 읽기
   require('./core/newGame'),    // 새 게임 시작 상태
   require('./core/units'),      // 유닛 만들기·찾기
+  require('./core/traits'),     // 트레잇 효과 적용
   require('./core/inventory'),  // 재료 가방
   require('./core/tools'),      // 도구 등급·보너스
   require('./core/actions'),    // 하루 행동·스태미나·체력
