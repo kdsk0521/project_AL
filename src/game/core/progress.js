@@ -17,18 +17,19 @@ class ProgressPart {
   checkMilestones() {
     const s = this.state;
     const rewards = [];
+    const size = key => this.balance.num('economy.csv', 'party', key);
 
-    if (s.milestones.firstBossDefeated && s.maxPartySize < 3) {
-      s.maxPartySize = 3;
-      rewards.push('파티 슬롯 확장! (최대 3인)');
+    if (s.milestones.firstBossDefeated && s.maxPartySize < size('size_after_floor5')) {
+      s.maxPartySize = size('size_after_floor5');
+      rewards.push('파티 슬롯 확장! (최대 ' + s.maxPartySize + '인)');
     }
-    if (s.milestones.floor10Cleared && s.maxPartySize < 4) {
-      s.maxPartySize = 4;
-      rewards.push('파티 슬롯 확장! (최대 4인)');
+    if (s.milestones.floor10Cleared && s.maxPartySize < size('size_after_floor10')) {
+      s.maxPartySize = size('size_after_floor10');
+      rewards.push('파티 슬롯 확장! (최대 ' + s.maxPartySize + '인)');
     }
-    if (s.milestones.floor15Cleared && s.maxPartySize < 5) {
-      s.maxPartySize = 5;
-      rewards.push('파티 슬롯 확장! (최대 5인)');
+    if (s.milestones.floor15Cleared && s.maxPartySize < size('size_after_floor15')) {
+      s.maxPartySize = size('size_after_floor15');
+      rewards.push('파티 슬롯 확장! (최대 ' + s.maxPartySize + '인)');
     }
     return rewards;
   }

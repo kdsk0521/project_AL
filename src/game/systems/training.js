@@ -5,6 +5,31 @@ const R = require('../balance/traitResolver'); // v2 훅 리졸버 (2026-07-17 �
 const YK = require('../balance/yeokga'); // 역가 레벨업 (2026-08-07 밸런싱 패스)
 const REACTIONS = require('./trainingReactions'); // 성인 특성별 반응
 
+// actions.csv 한 줄 → 행위 하나
+function loadActions(balance) {
+  // 'v=1.5;c=0.3' → [['v', 1.5], ['c', 0.3]]
+  const pairs = cell => String(cell || '').split(';').filter(Boolean).map(p => {
+    const [key, value] = p.split('=');
+    return [key, Number(value)];
+  });
+  return balance.getRows('actions.csv', '_default').map(row => {
+    const action = {
+      id: row.id, name: row.name, intensity: row.intensity,
+      targets: pairs(row.targets).map(([part, ratio]) => ({ part, ratio }))
+    };
+    if (row.requiresItem) action.requiresItem = row.requiresItem;
+    if (row.traitCat) action.traitCat = row.traitCat;
+    if (row.gains) action.gains = Object.fromEntries(pairs(row.gains));
+    action.unlock = {};
+    if (row.unlock_lewdness) action.unlock.lewdness = row.unlock_lewdness;
+    if (row.unlock_affection) action.unlock.affection = row.unlock_affection;
+    if (row.unlock_partSen) action.unlock.partSensitivity = Object.fromEntries(pairs(row.unlock_partSen));
+    action.expKey = row.expKey;
+    action.flavor = row.flavor;
+    return action;
+  });
+}
+
 // Training System (조교소) — Adult content training with per-unit trait mechanics
 // Body parts: mouth(입), chest(가슴), v(V), c(C), anal(애널), skin(피부)
 // Actions: caress(애무), stimulate(자극), tease(간지럼), press(압박), lick(핥기), tool(도구사용)
@@ -27,92 +52,8 @@ class TrainingSystem {
       { exp: 300, label: '조교완료', senMul: 2.5, desc: '완벽하게 길들여졌다.' }
     ];
 
-    // ERA식 행위 정의 — 번호만 입력, 행위가 부위를 포함
-    // targets: [{part, ratio}] — 한 행위가 여러 부위에 동시 영향
-    this.ACTIONS = [
-      // ── 기본 (항상 가능) ──
-      { id: 1,  name: '머리쓰다듬기', intensity: 1, targets: [{part:'skin',ratio:1.0}],
-        unlock: null, expKey: 'caress', flavor: '부드럽게 머리를 쓰다듬는다.' },
-      { id: 2,  name: '포옹', intensity: 1, targets: [{part:'skin',ratio:1.0},{part:'chest',ratio:0.3}],
-        unlock: null, expKey: 'caress', flavor: '따뜻하게 껴안는다.' },
-      { id: 3,  name: '손잡기', intensity: 1, targets: [{part:'skin',ratio:0.8}],
-        unlock: null, expKey: 'caress', flavor: '손을 부드럽게 잡는다.' },
-      { id: 4,  name: '가슴 애무', intensity: 1, targets: [{part:'chest',ratio:1.0},{part:'skin',ratio:0.2}],
-        unlock: null, expKey: 'caress', flavor: '가슴을 부드럽게 만진다.' },
-      { id: 5,  name: '엉덩이 애무', intensity: 1, targets: [{part:'anal',ratio:0.7},{part:'skin',ratio:0.3}],
-        unlock: null, expKey: 'caress', flavor: '엉덩이를 만진다.' },
-      { id: 6,  name: '전신 애무', intensity: 1, targets: [{part:'skin',ratio:1.0},{part:'chest',ratio:0.2},{part:'c',ratio:0.1}],
-        unlock: null, expKey: 'caress', flavor: '전신을 천천히 어루만진다.' },
-
-      // ── 음란 15+ ──
-      { id: 7,  name: '키스', intensity: 2, targets: [{part:'mouth',ratio:1.0},{part:'chest',ratio:0.3}],
-        unlock: {lewdness:15}, expKey: 'kiss', flavor: '입술을 겹친다.' },
-      { id: 8,  name: '가슴 주무르기', intensity: 2, targets: [{part:'chest',ratio:1.2},{part:'skin',ratio:0.3}],
-        unlock: {lewdness:15}, expKey: 'stimulate', flavor: '가슴을 적극적으로 주무른다.' },
-
-      // ── 음란 20+ ──
-      { id: 9,  name: '유두 자극', intensity: 2, targets: [{part:'chest',ratio:1.5}],
-        unlock: {lewdness:20}, expKey: 'stimulate', flavor: '유두를 손가락으로 집중 자극한다.' },
-      { id: 10, name: '클리 자극', intensity: 2, targets: [{part:'c',ratio:1.3},{part:'skin',ratio:0.2}],
-        unlock: {lewdness:20}, expKey: 'stimulate', flavor: '클리토리스를 손가락으로 자극한다.' },
-      { id: 11, name: '로터(C)', intensity: 3, targets: [{part:'c',ratio:1.5},{part:'v',ratio:0.5}],
-        unlock: null, expKey: 'toy', flavor: '클리에 로터를 대고 진동시킨다.' },
-
-      // ── 음란 25+ ──
-      { id: 12, name: 'V 손가락', intensity: 2, targets: [{part:'v',ratio:1.2},{part:'c',ratio:0.4}],
-        unlock: {lewdness:25}, expKey: 'stimulate', flavor: '질 내부를 손가락으로 자극한다.' },
-      { id: 13, name: '로터(V)', intensity: 3, targets: [{part:'v',ratio:1.5},{part:'c',ratio:0.3}],
-        unlock: null, expKey: 'toy', flavor: '질 안에 로터를 넣고 진동시킨다.' },
-
-      // ── 음란 30+ ──
-      { id: 14, name: '딥키스', intensity: 3, targets: [{part:'mouth',ratio:1.5},{part:'chest',ratio:0.4},{part:'skin',ratio:0.3}],
-        unlock: {lewdness:30, affection:2}, expKey: 'kiss', flavor: '혀를 깊이 넣어 입 안을 탐색한다.' },
-      { id: 15, name: '유두 핥기', intensity: 3, targets: [{part:'chest',ratio:1.5},{part:'mouth',ratio:0.3}],
-        unlock: {lewdness:30}, expKey: 'lick', flavor: '유두를 혀로 핥고 빤다.' },
-      { id: 16, name: 'A 손가락', intensity: 2, targets: [{part:'anal',ratio:1.0}],
-        unlock: {lewdness:30}, expKey: 'stimulate', flavor: '항문을 손가락으로 자극한다.' },
-
-      // ── 음란 35+ ──
-      { id: 17, name: '로터(A)', intensity: 3, targets: [{part:'anal',ratio:1.3}],
-        unlock: null, expKey: 'toy', flavor: '항문에 로터를 넣는다.' },
-
-      // ── 음란 40+ ──
-      { id: 18, name: '클리 핥기', intensity: 3, targets: [{part:'c',ratio:1.8},{part:'v',ratio:0.5}],
-        unlock: {lewdness:40}, expKey: 'lick', flavor: '클리토리스를 혀로 집중적으로 핥는다.' },
-      { id: 19, name: 'V 핥기', intensity: 3, targets: [{part:'v',ratio:1.5},{part:'c',ratio:0.5},{part:'skin',ratio:0.2}],
-        unlock: {lewdness:40, affection:3}, expKey: 'lick', flavor: '커닐링구스.' },
-      { id: 20, name: 'A 핥기', intensity: 3, targets: [{part:'anal',ratio:1.3},{part:'skin',ratio:0.3}],
-        unlock: {lewdness:45}, expKey: 'lick', flavor: '항문을 혀로 핥는다.' },
-
-      // ── 음란 55+ (삽입) ──
-      { id: 21, name: 'V 삽입', intensity: 4, targets: [{part:'v',ratio:2.0},{part:'c',ratio:0.8},{part:'skin',ratio:0.3}],
-        unlock: {lewdness:55, affection:3, partSensitivity:{v:20}}, expKey: 'insert', flavor: '천천히 삽입한다.' },
-      { id: 22, name: 'A 삽입', intensity: 4, targets: [{part:'anal',ratio:1.8},{part:'v',ratio:0.3}],
-        unlock: {lewdness:55, affection:3, partSensitivity:{anal:20}}, expKey: 'insert', flavor: '항문에 삽입한다.' },
-
-      // ── 음란 75+ (고급) ──
-      { id: 23, name: '격렬 삽입', intensity: 5, targets: [{part:'v',ratio:2.5},{part:'c',ratio:1.0},{part:'anal',ratio:0.5},{part:'skin',ratio:0.5}],
-        unlock: {lewdness:75, affection:4, partSensitivity:{v:40}}, expKey: 'insert', flavor: '거칠게 몰아붙인다.' },
-      { id: 24, name: '조련', intensity: 5, targets: [{part:'v',ratio:1.5},{part:'c',ratio:1.5},{part:'anal',ratio:1.0},{part:'chest',ratio:1.0},{part:'mouth',ratio:0.5},{part:'skin',ratio:0.5}],
-        unlock: {lewdness:80, affection:4}, expKey: 'discipline', flavor: '본격적으로 조련한다.' },
-
-      // ── 전용 아이템 계열 (crafting v4.3: 아이템이 행위 해금 — 예속 개통 2026-08-07. 트레잇 OR 게이트) ──
-      { id: 25, name: '구속 애무', intensity: 3, targets: [{part:'skin',ratio:1.0},{part:'chest',ratio:0.6}],
-        requiresItem: 'ITEM_RESTRAINT', traitCat: '명령계', gains: {복종:1.2, 음란:0.7},
-        unlock: {}, expKey: 'discipline', flavor: '묶인 채로 어루만진다. 저항할 수 없다는 사실이 스며든다.' },
-      { id: 26, name: '구속 개발', intensity: 4, targets: [{part:'v',ratio:1.3},{part:'c',ratio:0.8},{part:'chest',ratio:0.5}],
-        requiresItem: 'ITEM_RESTRAINT', traitCat: '명령계', gains: {복종:1.5, 음란:1.0, 공포:0.3},
-        unlock: {lewdness:30}, expKey: 'discipline', flavor: '구속한 채 깊이 개발한다. 몸이 먼저 따르기 시작한다.' },
-      { id: 27, name: '채찍질', intensity: 3, targets: [{part:'skin',ratio:1.2}],
-        requiresItem: 'ITEM_WHIP', gains: {공포:1.0, 복종:0.8, 음란:0.4, 반감:0.5},
-        unlock: {lewdness:20}, expKey: 'discipline', flavor: '소리가 먼저 닿고, 감각이 뒤따른다.' },
-      { id: 28, name: '명령 조련', intensity: 2, targets: [{part:'skin',ratio:0.8},{part:'mouth',ratio:0.4}],
-        traitCat: '명령계', gains: {복종:1.3, 연모:0.2},
-        unlock: {}, expKey: 'discipline', flavor: '말만으로 움직이게 한다. 글자가 몸에 스민다.' },
-      { id: 29, name: '구속 방치', intensity: 2, targets: [{part:'skin',ratio:0.7}],
-        requiresItem: 'ITEM_RESTRAINT', traitCat: '명령계', gains: {복종:1.4, 공포:0.2},
-        unlock: {}, expKey: 'discipline', flavor: '묶어둔 채 기다리게 한다. 기다림이 곧 가르침이다.' },
-    ];
+    // 행위 목록 = balance/actions.csv (한 행위가 여러 부위에 동시 영향)
+    this.ACTIONS = loadActions(engine.balance);
   }
 
   // Get available actions for a unit (ERA식 — 부위 선택 불필요)
@@ -610,14 +551,8 @@ class TrainingSystem {
   }
 
   checkUnitLevelUp(unit) {
-    const totalExp = Object.values(unit.exp).reduce((s, v) => s + v, 0);
-    const threshold = unit.level * 100;
-    if (totalExp < threshold) return null;
-    unit.level++;
-    const g = { '요괴':{hp:5,atk:3,def:2,spd:2}, '정령':{hp:5,atk:2,def:2,spd:2}, '인조':{hp:6,atk:2,def:3,spd:1}, '야수':{hp:4,atk:2,def:1,spd:3}, '환상':{hp:3,atk:2,def:2,spd:2} };
-    const gr = g[unit.category] || g['정령'];
-    unit.maxHp += gr.hp; unit.hp = unit.maxHp; unit.atk += gr.atk; unit.def += gr.def; unit.spd += gr.spd;
-    return { newLevel: unit.level };
+    const up = this.engine.levelUpIfReady(unit);
+    return up && { newLevel: up.newLevel };
   }
 
   // Get milestone for part experience level

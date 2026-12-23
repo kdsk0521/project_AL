@@ -1,4 +1,4 @@
-; 전투 밸런스 테이블
+; 전투 밸런스 표 — 아래 표는 게임이 직접 읽는다. 맨 아래 '아직 연결 안 됨' 칸만 예외.
 
 ; === 대분류별 기초 스탯 ===
 ; category: 대분류, base_hp/atk/def/spd: 기본값, growth_hp/atk/def/spd: 레벨업 성장치
@@ -40,7 +40,7 @@ speed_base_add,2
 ; damage = ATK * (ATK / (ATK + DEF)) * multiplier * variance
 [damage_formula]
 variance_min,0.9
-variance_max,1.1
+variance_spread,0.2
 min_damage,1
 
 ; === 드랍 확률 ===

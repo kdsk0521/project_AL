@@ -6,9 +6,13 @@ class EconomySystem {
     this.engine = engine;
   }
 
-  // Build or upgrade a facility (max level 3)
+  maxFacilityLevel() {
+    return this.engine.balance.num('economy.csv', 'facility_limits', 'max_level'); // 1=건설, 2~5=흑백황적 강화
+  }
+
+  // Build or upgrade a facility
   buildFacility(facilityKey) {
-    const MAX_FACILITY_LEVEL = 5; // v1.2: 1=건설 + 2~5=흑백황적 강화
+    const MAX_FACILITY_LEVEL = this.maxFacilityLevel();
     const state = this.engine.state;
     const facility = state.facilities[facilityKey];
     if (!facility) return { success: false, reason: '시설을 찾을 수 없습니다.' };
@@ -86,49 +90,31 @@ class EconomySystem {
     return 1 + c * Math.max(0, avg - 1);
   }
 
+  // 비용 표 = economy.csv [facility_costs] · [facility_enhance]
   getFacilityCost(facilityKey, targetLevel) {
-    // economy_soul_curve v1.1 건설비 (16종 중 엔진 구현 6종)
-    const baseCosts = {
-      well: { soulPower: 400, materials: { 'MAT_IRON_ORE': 3, 'MAT_WATER': 5 } },
-      workshop: { soulPower: 600, materials: { 'MAT_IRON_ORE': 3 } },
-      expeditionHQ: { soulPower: 1800, materials: { 'MAT_IRON_ORE': 5, 'MAT_SLIME_CORE': 3 } },
-      greenhouse: { soulPower: 2000, materials: { 'MAT_HERB': 5, 'MAT_CATALYST_HERB': 3 } },
-      fishery: { soulPower: 2200, materials: { 'MAT_WATER': 5, 'MAT_IRON_ORE': 2 } },
-      slimeFarm: { soulPower: 2400, materials: { 'MAT_SLIME_CORE': 5 } },
-      // v1.2 확장 10종 (재료 요구는 추후)
-      kitchen: { soulPower: 1000, materials: {} },
-      storage: { soulPower: 1200, materials: {} },
-      compendiumOffice: { soulPower: 1500, materials: {} },
-      trainingGround: { soulPower: 2600, materials: {} },
-      dormitory: { soulPower: 1500, materials: {} }, // 해금=호감도 자동(소)만 — 본체는 강화(관계 이벤트)
-      plaza: { soulPower: 3000, materials: {} },
-      trainingWorkshop: { soulPower: 2000, materials: {} }, // 해금=자성환+기초 도구 — 본체는 강화(직설 용품·최대 보너스)
-      butterflyFarm: { soulPower: 5000, materials: {} },
-      observatory: { soulPower: 2000, materials: {} }, // 해금=안내판(달력·인 표시)이라 저렴 — 본체는 강화(K·L)
-      laboratory: { soulPower: 8000, materials: {} }
-    };
+    const rows = this.engine.balance.getRows('economy.csv', 'facility_costs');
+    const row = rows.find(r => r.facility === facilityKey);
+    if (!row) throw new Error(`economy.csv 표의 [facility_costs]에 ${facilityKey} 줄이 없습니다.`);
 
-    const base = baseCosts[facilityKey] || { soulPower: 1000, materials: {} };
-    // Lv1 = 건설(전액) / Lv2~5 = 흑백황적 강화 — 영혼력 시공비 = 강화 기준액 × 색%(5/10/15/25)
-    // 강화 기준액 = 기본은 건설비. 해금 무게 ≠ 기능 무게인 시설만 오버라이드 (v1.4)
-    const ENH_BASE_OVERRIDE = {
-      observatory: 8000, // 해금=달력·안내뿐이지만 강화 = 인 보너스·K 매개·L 매개(각성) = 엔드게임 본체
-      dormitory: 4500,   // 강화 = 관계 이벤트 풀·연모 심화 = 본체
-      trainingWorkshop: 5000 // 강화 = 직설 용품·상위 조교 아이템·최대 보너스 = 본체
-    };
-    // v4.8: 강화 주 게이트 = 엘릭서 색 (Lv2~5 = 흑백황적 1개) + 영혼력 시공비 병행 (soul_curve 보강 확정)
-    const ENH_PCT = { 2: 0.05, 3: 0.10, 4: 0.15, 5: 0.25 };
-    const ELIXIR_COLOR = { 2: '흑', 3: '백', 4: '황', 5: '적' };
-    const enhBase = ENH_BASE_OVERRIDE[facilityKey] || base.soulPower;
-    const sp = targetLevel <= 1 ? base.soulPower : Math.floor(enhBase * (ENH_PCT[Math.min(5, targetLevel)] || 0.25));
-    const matMult = targetLevel <= 1 ? 1 : 0; // 강화 재료 요구 = 엘릭서로 대체 (v4.8)
+    // Lv1 = 건설: 영혼력 전액 + 재료
+    if (targetLevel <= 1) {
+      const materials = {};
+      for (const cell of [row.mat1, row.mat2]) {
+        if (!cell) continue;
+        const [matId, qty] = cell.split('=');
+        materials[matId] = Number(qty);
+      }
+      return { soulPower: row.build_soul, elixir: null, materials };
+    }
 
+    // Lv2~5 = 강화: 기준액 × 비율 + 색 맞는 엘릭서 1개 (재료 요구는 엘릭서로 대체, v4.8)
+    // 기준액이 건설비와 다른 시설은 해금보다 강화가 본체인 곳 (관측소, 유닛 거처, 조교 공방)
+    const steps = this.engine.balance.getRows('economy.csv', 'facility_enhance');
+    const step = steps.find(r => r.level === targetLevel) || steps[steps.length - 1];
     return {
-      soulPower: sp,
-      elixir: targetLevel >= 2 ? { color: ELIXIR_COLOR[Math.min(5, targetLevel)], count: 1 } : null,
-      materials: Object.fromEntries(
-        Object.entries(base.materials).map(([k, v]) => [k, v * matMult]).filter(([, v]) => v > 0)
-      )
+      soulPower: Math.floor(row.enhance_base * step.cost_ratio),
+      elixir: { color: step.elixir, count: 1 },
+      materials: {}
     };
   }
 
@@ -171,15 +157,11 @@ class EconomySystem {
   }
 
   getProductionPerMonth(key, level) {
-    const prod = {
-      well: `물 ×${3 * level}`,
-      slimeFarm: `슬라임핵 ×${2 * level}`,
-      fishery: `독물고기 ×${2 * level}`,
-      greenhouse: `촉매초 ×${2 * level}`,
-      expeditionHQ: `회수율 ${25 * level}%`,
-      workshop: `자동가공 ${level * 2}회/월 (Lv1:가마 | Lv2:+분쇄 | Lv3:+압축)`
-    };
-    return prod[key] || '—';
+    const row = this.engine.balance.getRows('economy.csv', 'facility_production').find(r => r.facility === key);
+    if (row) return `${this.engine.getMaterialName(row.material)} ×${row.qty_per_level * level}`;
+    if (key === 'expeditionHQ') return `회수율 ${100 * this.engine.balance.num('economy.csv', 'facility_limits', 'expedition_recovery_per_level') * level}%`;
+    if (key === 'workshop') return `자동가공 ${level * this.engine.balance.num('economy.csv', 'workshop_auto', 'processes_per_level')}회/월 (Lv1:가마 | Lv2:+분쇄 | Lv3:+압축)`;
+    return '—';
   }
 
   // Assign unit to facility

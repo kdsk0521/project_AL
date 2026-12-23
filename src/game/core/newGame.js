@@ -4,6 +4,7 @@
 // engine.js에 합쳐지는 조각이다. 여기의 this는 게임 엔진이다.
 class NewGamePart {
   newGame() {
+    const start = key => this.balance.num('economy.csv', 'starting_resources', key);
     this.state = {
       // Time
       month: 1,
@@ -11,13 +12,13 @@ class NewGamePart {
       year: 1,
 
       // Resources
-      stamina: 30,
-      maxStamina: 30,
-      soulPower: 50, // 극소량 시작 (alpha_progression: 납품 전까지 경제 압박 없음)
+      stamina: start('stamina'),
+      maxStamina: start('maxStamina'),
+      soulPower: start('soulPower'), // 극소량 시작 (alpha_progression: 납품 전까지 경제 압박 없음)
 
       // v2: 하루 행동(AP) — 메인 행동 6종이 1씩 소비, 하루 넘기면 회복
-      ap: 3,
-      apMax: 3,
+      ap: start('ap'),
+      apMax: start('ap'),
 
       // v2: 삼원질 비축 (추출로 획득 → 합체에 주입)
       prima: { 염: 0, 수은: 0, 유황: 0 },
@@ -30,11 +31,11 @@ class NewGamePart {
       player: {
         name: '\uC5F0\uAE08\uC220\uC0AC',
         level: 1,
-        hp: 100,
-        maxHp: 100,
-        atk: 12,
-        def: 10,
-        spd: 10,
+        hp: start('player_hp'),
+        maxHp: start('player_hp'),
+        atk: start('player_atk'),
+        def: start('player_def'),
+        spd: start('player_spd'),
         traits: [],
         equipment: { weapon: null, armor: null, accessory: null },
         recoveryDays: 0  // 0 = 탐사 가능, >0 = 부상으로 탐사 불가
@@ -45,7 +46,7 @@ class NewGamePart {
 
       // Party (player + up to 3 units)
       party: [], // array of unit instance IDs
-      maxPartySize: 2, // starts at 2 (player + 1), expands to 4
+      maxPartySize: this.balance.num('economy.csv', 'party', 'initial_size'),
 
       // Inventory
       inventory: {}, // {materialId: quantity}
@@ -227,11 +228,9 @@ class NewGamePart {
     this.giveStarterUnit();
 
     // Give starting materials
-    this.addMaterial('MAT_HERB', 5);
-    this.addMaterial('MAT_WATER', 5);
-    this.addMaterial('MAT_SLIME_CORE', 3);
-    this.addMaterial('MAT_IRON_ORE', 2);
-    this.addMaterial('MAT_CATALYST_HERB', 2);
+    for (const [matId, qty] of Object.entries(this.balance.getKV('economy.csv', 'starting_materials'))) {
+      this.addMaterial(matId, qty);
+    }
   }
 
   giveStarterUnit() {

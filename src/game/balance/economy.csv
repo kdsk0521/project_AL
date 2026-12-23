@@ -1,17 +1,19 @@
-; 경제 밸런스 테이블
+; 경제 밸런스 표 — 게임이 이 파일을 직접 읽는다. 여기 숫자를 고치면 게임에 바로 반영된다.
+; 줄 맨 앞이 ; 이면 설명이라 읽지 않는다. [이름] 줄과 왼쪽 이름은 바꾸지 말 것.
+; 근거: design/economy_soul_curve.md
 
-; === 초기 자원 ===
+; === 새 게임 시작값 ===
 [starting_resources]
-soulPower,500
+soulPower,50
 stamina,30
 maxStamina,30
+ap,3
 player_hp,100
-player_maxHp,100
 player_atk,12
 player_def,10
 player_spd,10
 
-; === 초기 재료 ===
+; === 새 게임 지급 재료 (재료ID, 개수) ===
 [starting_materials]
 MAT_HERB,5
 MAT_WATER,5
@@ -19,32 +21,82 @@ MAT_SLIME_CORE,3
 MAT_IRON_ORE,2
 MAT_CATALYST_HERB,2
 
-; === 영혼력 공식 ===
-; value = level * level_mul + traits.length * trait_mul
-[soul_power_formula]
-level_multiplier,10
-trait_multiplier,5
-salt_sigil_bonus,1.15
-active_sigil_bonus,1.2
+; === 가격 바닥값: 레벨 구간 1~10의 영혼력 (사이값은 이어서 계산) ===
+[price_floor]
+idx1,60
+idx2,140
+idx3,250
+idx4,400
+idx5,600
+idx6,900
+idx7,1300
+idx8,1900
+idx9,2700
+idx10,3800
 
-; === 유지비 (Tier 1.5부터) ===
+; === 납품가 가산 (%) 와 인 보정 (배) ===
+[deliver_bonus]
+trait_t1_pct,3
+trait_t2_pct,6
+trait_t3_pct,10
+trait_t4_pct,13
+trait_t5_pct,15
+variation_pct,2
+chimyeom_pct,0.5
+max_pct,60
+salt_sigil_mult,1.15
+active_sigil_mult,1.2
+
+; === 전서 구매가 = 바닥값 x 이 배수 ===
+[compendium]
+price_floor_mult,5
+
+; === 합체 비용 = (바닥값A + 바닥값B) x 이 배수 ===
+[fusion_cost]
+floor_mult,0.4
+
+; === 월 유지비 (압축기 제작 뒤부터) ===
+; 시설 = facility_base + facility_per_enhance x (레벨-1)
 [maintenance]
 base_cost,20
 compressor_cost,15
-facility_cost_per_level,5
+facility_base,30
+facility_per_enhance,12
 
-; === 시설 비용 ===
-; facility: 시설키, soul: 영혼력, mat1~mat3: 재료ID=수량
+; === 시설 ===
+; build_soul: 건설 영혼력 / enhance_base: 강화비 기준액 / mat1, mat2: 건설 재료 (재료ID=개수)
 [facility_costs]
-facility,base_soul,mat1,mat2
-well,50,MAT_IRON_ORE=3,MAT_WATER=5
-slimeFarm,80,MAT_SLIME_CORE=5,
-fishery,60,MAT_WATER=5,MAT_IRON_ORE=2
-greenhouse,70,MAT_HERB=5,MAT_CATALYST_HERB=3
-expeditionHQ,100,MAT_IRON_ORE=5,MAT_SLIME_CORE=3
-workshop,60,MAT_IRON_ORE=3,
+facility,build_soul,enhance_base,mat1,mat2
+well,400,400,MAT_IRON_ORE=3,MAT_WATER=5
+workshop,600,600,MAT_IRON_ORE=3,
+expeditionHQ,1800,1800,MAT_IRON_ORE=5,MAT_SLIME_CORE=3
+greenhouse,2000,2000,MAT_HERB=5,MAT_CATALYST_HERB=3
+fishery,2200,2200,MAT_WATER=5,MAT_IRON_ORE=2
+slimeFarm,2400,2400,MAT_SLIME_CORE=5,
+kitchen,1000,1000,,
+storage,1200,1200,,
+compendiumOffice,1500,1500,,
+trainingGround,2600,2600,,
+dormitory,1500,4500,,
+plaza,3000,3000,,
+trainingWorkshop,2000,5000,,
+butterflyFarm,5000,5000,,
+observatory,2000,8000,,
+laboratory,8000,8000,,
 
-; === 시설 생산량 (/월) ===
+; === 시설 강화: 강화비 = enhance_base x cost_ratio + 색 맞는 엘릭서 1개 ===
+[facility_enhance]
+level,cost_ratio,elixir
+2,0.05,흑
+3,0.10,백
+4,0.15,황
+5,0.25,적
+
+[facility_limits]
+max_level,5
+expedition_recovery_per_level,0.25
+
+; === 시설 월 생산 (레벨당 개수) ===
 [facility_production]
 facility,material,qty_per_level
 well,MAT_WATER,3
@@ -52,30 +104,17 @@ slimeFarm,MAT_SLIME_CORE,2
 fishery,MAT_POISON_FISH,2
 greenhouse,MAT_CATALYST_HERB,2
 
-; === 가공소 자동 가공 ===
 [workshop_auto]
 processes_per_level,2
-level1_equipment,furnace
-level2_equipment,furnace;crusher
-level3_equipment,furnace;crusher;compressor
 
-; === 시설 최대 레벨 ===
-[facility_limits]
-max_level,3
-expedition_recovery_per_level,0.25
-
-; === 파티 ===
+; === 파티 최대 인원 ===
 [party]
 initial_size,2
 size_after_floor5,3
 size_after_floor10,4
 size_after_floor15,5
 
-; === 전서 구매 ===
-[compendium]
-price_per_level,15
-
-; === 호감도 기본값 (대분류별) ===
+; === 유닛 대분류별 시작 호감도 ===
 [base_affection]
 요괴,10
 정령,20
@@ -83,20 +122,13 @@ price_per_level,15
 야수,5
 환상,0
 
-; === 시간 ===
-[calendar]
-days_per_month,30
-months_per_year,12
-
 ; === 스태미나 소모 ===
 [stamina_costs]
 dungeon_enter_base,2
 dungeon_enter_per_3floors,1
 collect,1
-chest,1
 crafting_process,1
 crafting_combine,2
-training,3
 unit_train,2
 unit_socialize,1
 
@@ -105,25 +137,7 @@ unit_socialize,1
 daily_player_heal_ratio,0.3
 rest_node_heal_ratio,0.3
 ko_recovery_days,3
-player_injury_recovery_days,3
 
-; === 달력 활성 인 ===
-; month: 월, sigils: 활성인 번호 (세미콜론 구분)
-[active_sigils]
-month,sigils
-1,1;5
-2,2;6
-3,3;7
-4,4;1
-5,5;2
-6,6;3
-7,7;4
-8,1;5
-9,2;6
-10,3;7
-11,4;1
-12,5;2
-
-; === 엘릭서 상수 (v4.8 — 수치 잠정, 통합 밸런싱 대상) ===
+; === 엘릭서 (v4.8 — 잠정. 밀도 효과는 아직 게임에 연결되지 않음) ===
 [elixir_constants]
 densityEffBonus,0.25

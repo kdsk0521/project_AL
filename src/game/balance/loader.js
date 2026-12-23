@@ -23,7 +23,7 @@ class BalanceLoader {
         if (!sections[currentSection]) sections[currentSection] = [];
         continue;
       }
-      const values = line.split(',').map(v => v.trim());
+      const values = this.splitLine(line);
       if (!headers && values.length === 2 && isNaN(values[0])) {
         if (!sections[currentSection]) sections[currentSection] = [];
         if (!sections[currentSection]._kv) sections[currentSection]._kv = {};
@@ -48,6 +48,14 @@ class BalanceLoader {
       }
     }
     return sections;
+  }
+
+  // 쉼표로 칸 나누기. "큰따옴표로 감싼 칸" 안의 쉼표는 글자로 본다.
+  splitLine(line) {
+    if (!line.includes('"')) return line.split(',').map(v => v.trim());
+    return (line.match(/("([^"]*)"|[^,]*)(,|$)/g) || [])
+      .slice(0, line.endsWith(',') ? undefined : -1)
+      .map(v => v.replace(/,$/, '').trim().replace(/^"(.*)"$/, '$1'));
   }
 
   load(filename) {
@@ -75,6 +83,13 @@ class BalanceLoader {
       if (keys.length >= 2) result[row[keys[0]]] = row[keys[1]];
     }
     return result;
+  }
+
+  // 표에서 숫자 하나. 빠졌거나 숫자가 아니면 어느 칸인지 알려 주며 멈춘다.
+  num(filename, section, key) {
+    const v = this.getKV(filename, section)[key];
+    if (typeof v !== 'number') throw new Error(`${filename} 표의 [${section}] ${key} 값이 없거나 숫자가 아닙니다.`);
+    return v;
   }
 
   getRows(filename, section) {

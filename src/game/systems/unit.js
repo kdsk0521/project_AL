@@ -35,9 +35,9 @@ class UnitSystem {
 
   // 합체 영혼력 비용 (잠정 — 통합 밸런싱 패스에서 조정)
   fusionCost(unitA, unitB) {
-    // economy_soul_curve v1.2: 바닥 연동 = 0.4 × (바닥A + 바닥B) — 전 구간 "약 1개월치 순현금" 균질
+    // economy_soul_curve v1.2: 바닥 연동 = 배수 × (바닥A + 바닥B) — 전 구간 "약 1개월치 순현금" 균질
     const f = l => this.engine.priceFloor(l || 1);
-    return Math.floor(0.4 * (f(unitA.level) + f(unitB.level)));
+    return Math.floor(this.engine.balance.num('economy.csv', 'fusion_cost', 'floor_mult') * (f(unitA.level) + f(unitB.level)));
   }
 
   // Execute fusion
@@ -325,7 +325,7 @@ class UnitSystem {
     const unit = this.engine.getUnitInstance(instanceId);
     if (!unit) return { success: false, reason: '유닛을 찾을 수 없습니다.' };
     if (unit.isKnockedOut) return { success: false, reason: '기절 상태의 유닛은 훈련할 수 없습니다.' };
-    if (!this.engine.useStamina(2)) return { success: false, reason: '스태미나가 부족합니다.' };
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'unit_train'))) return { success: false, reason: '스태미나가 부족합니다.' };
 
     // Combat exp gain (primary) — 도구 효율 적용
     const sigilMultiplier = this.getSigilExpMultiplier(unit.sigil, 'combat');
@@ -358,7 +358,7 @@ class UnitSystem {
   socialize(instanceId) {
     const unit = this.engine.getUnitInstance(instanceId);
     if (!unit) return { success: false, reason: '유닛을 찾을 수 없습니다.' };
-    if (!this.engine.useStamina(1)) return { success: false, reason: '스태미나가 부족합니다.' };
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'unit_socialize'))) return { success: false, reason: '스태미나가 부족합니다.' };
 
     // Personality exp gain (primary)
     const expGain = Math.floor(15 * this.getSigilExpMultiplier(unit.sigil, 'personality'));
@@ -540,31 +540,7 @@ class UnitSystem {
 
   // Level up check
   checkLevelUp(unit) {
-    const totalExp = Object.values(unit.exp).reduce((s, v) => s + v, 0);
-    const threshold = unit.level * 100;
-
-    if (totalExp >= threshold) {
-      unit.level++;
-
-      // Stat scaling
-      const catStats = {
-        '요괴': { hp: 5, atk: 3, def: 2, spd: 2 },
-        '정령': { hp: 5, atk: 2, def: 2, spd: 2 },
-        '인조': { hp: 6, atk: 2, def: 3, spd: 1 },
-        '야수': { hp: 4, atk: 2, def: 1, spd: 3 },
-        '환상': { hp: 3, atk: 2, def: 2, spd: 2 }
-      };
-      const growth = catStats[unit.category] || catStats['정령'];
-      unit.maxHp += growth.hp;
-      unit.hp = unit.maxHp;
-      unit.atk += growth.atk;
-      unit.def += growth.def;
-      unit.spd += growth.spd;
-
-      return { leveled: true, newLevel: unit.level };
-    }
-
-    return null;
+    return this.engine.levelUpIfReady(unit);
   }
 
   // Give item to unit (gift)
@@ -668,6 +644,11 @@ class UnitSystem {
     return { stage: 5, name: '헌신' };
   }
 
+  // 전서 정가 = 바닥값 × 배수 (레벨 고정)
+  compendiumPrice(unitDef) {
+    return this.engine.priceFloor(unitDef.level) * this.engine.balance.num('economy.csv', 'compendium', 'price_floor_mult');
+  }
+
   // Buy unit from compendium
   buyFromCompendium(unitId) {
     const pool = [
@@ -682,7 +663,7 @@ class UnitSystem {
     const unitDef = this.engine.getUnitDef(unitId);
     if (!unitDef) return { success: false, reason: '유닛 데이터를 찾을 수 없습니다.' };
 
-    const price = this.engine.priceFloor(unitDef.level) * 5; // 전서 정가 = 바닥 ×5 (ERA 5:1, 레벨 고정)
+    const price = this.compendiumPrice(unitDef);
     if (this.engine.state.soulPower < price) {
       return { success: false, reason: `영혼력이 부족합니다. (필요: ${price})` };
     }

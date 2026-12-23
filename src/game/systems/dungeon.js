@@ -10,7 +10,8 @@ class DungeonSystem {
   // Enter dungeon
   enterDungeon(targetFloor = 1) {
     const state = this.engine.state;
-    const staminaCost = 2 + Math.floor(targetFloor / 3);
+    const cost = key => this.engine.balance.num('economy.csv', 'stamina_costs', key);
+    const staminaCost = cost('dungeon_enter_base') + Math.floor(targetFloor / 3) * cost('dungeon_enter_per_3floors');
 
     if (!this.engine.useStamina(staminaCost)) {
       return { success: false, reason: '스태미나가 부족합니다.' };
@@ -213,7 +214,7 @@ class DungeonSystem {
 
   // Collect materials at current node (costs 1 stamina)
   collectMaterials(collectibles) {
-    if (!this.engine.useStamina(1)) {
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'collect'))) {
       return { success: false, reason: '스태미나가 부족하여 채집할 수 없다.' };
     }
     for (const item of collectibles) {
@@ -262,10 +263,11 @@ class DungeonSystem {
   restAtNode() {
     const party = this.engine.getPartyUnits();
     const healed = [];
+    const healRatio = this.engine.balance.num('economy.csv', 'recovery', 'rest_node_heal_ratio');
 
     for (const unit of party) {
       if (!unit.isKnockedOut && unit.hp < unit.maxHp) {
-        const healAmt = Math.floor(unit.maxHp * 0.3);
+        const healAmt = Math.floor(unit.maxHp * healRatio);
         unit.hp = Math.min(unit.maxHp, unit.hp + healAmt);
         healed.push({ name: unit.name, healed: healAmt });
       }
@@ -274,7 +276,7 @@ class DungeonSystem {
     // Heal player too
     const player = this.engine.state.player;
     if (player.hp < player.maxHp) {
-      const healAmt = Math.floor(player.maxHp * 0.3);
+      const healAmt = Math.floor(player.maxHp * healRatio);
       player.hp = Math.min(player.maxHp, player.hp + healAmt);
       healed.push({ name: player.name, healed: healAmt });
     }
@@ -341,7 +343,7 @@ class DungeonSystem {
     const expeditionLevel = state.facilities.expeditionHQ.level;
 
     // Recovery rate based on expedition facility level
-    const recoveryRate = expeditionLevel * 0.25; // 0%, 25%, 50%, 75%
+    const recoveryRate = expeditionLevel * this.engine.balance.num('economy.csv', 'facility_limits', 'expedition_recovery_per_level'); // 기본 0%, 25%, 50%, 75%
     const collected = state.dungeon.collectedThisRun;
     const recovered = [];
     const lost = [];

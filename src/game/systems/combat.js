@@ -342,8 +342,9 @@ class CombatSystem {
     if (atk + def === 0) return 0;
     const rawDamage = atk * (atk / (atk + def)) * multiplier * this._damageScale();
     // Add ±10% variance
-    const variance = 0.9 + Math.random() * 0.2;
-    return Math.max(1, Math.floor(rawDamage * variance));
+    const f = key => this.engine.balance.num('combat.csv', 'damage_formula', key);
+    const variance = f('variance_min') + Math.random() * f('variance_spread');
+    return Math.max(f('min_damage'), Math.floor(rawDamage * variance));
   }
 
   _damageScale() {
@@ -411,7 +412,7 @@ class CombatSystem {
         unit.hp = Math.max(0, ally.hp);
         if (ally.isKO) {
           unit.isKnockedOut = true;
-          unit.recoveryDays = 3;
+          unit.recoveryDays = this.engine.balance.num('economy.csv', 'recovery', 'ko_recovery_days');
           unit.hp = 0;
         }
       }
@@ -492,14 +493,8 @@ class CombatSystem {
   // Create enemy unit for dungeon encounter
   createEnemyFromDef(unitDef, levelScale = 0) {
     const level = unitDef.level + levelScale;
-    const catStats = {
-      '요괴': { hp: 100, atk: 18, def: 12, spd: 12 },
-      '정령': { hp: 100, atk: 14, def: 14, spd: 14 },
-      '인조': { hp: 120, atk: 14, def: 18, spd: 8 },
-      '야수': { hp: 80, atk: 14, def: 8, spd: 18 },
-      '환상': { hp: 70, atk: 10, def: 10, spd: 10 }
-    };
-    const base = catStats[unitDef.category] || catStats['요괴'];
+    const stats = this.engine.categoryStats(unitDef.category, '요괴');
+    const base = { hp: stats.base_hp, atk: stats.base_atk, def: stats.base_def, spd: stats.base_spd };
 
     return {
       unitId: unitDef.id,
@@ -522,39 +517,23 @@ class CombatSystem {
 
   // Level up check (same logic as unit.js)
   checkUnitLevelUp(unit) {
-    const totalExp = Object.values(unit.exp).reduce((s, v) => s + v, 0);
-    const threshold = unit.level * 100;
-    if (totalExp < threshold) return null;
-
-    unit.level++;
-    const catStats = {
-      '요괴': { hp: 5, atk: 3, def: 2, spd: 2 },
-      '정령': { hp: 5, atk: 2, def: 2, spd: 2 },
-      '인조': { hp: 6, atk: 2, def: 3, spd: 1 },
-      '야수': { hp: 4, atk: 2, def: 1, spd: 3 },
-      '환상': { hp: 3, atk: 2, def: 2, spd: 2 }
-    };
-    const growth = catStats[unit.category] || catStats['정령'];
-    unit.maxHp += growth.hp;
-    unit.hp = unit.maxHp;
-    unit.atk += growth.atk;
-    unit.def += growth.def;
-    unit.spd += growth.spd;
-    return { leveled: true, newLevel: unit.level };
+    return this.engine.levelUpIfReady(unit);
   }
 
   // Create slime enemy (non-negotiable)
   createSlime(floor) {
     const level = 2 + floor;
+    const n = key => this.engine.balance.num('combat.csv', 'slime_scaling', key);
+    const at = stat => n(`base_${stat}`) + floor * n(`${stat}_per_floor`);
     return {
       unitId: 'ENEMY_SLIME',
       name: '슬라임',
       level,
-      hp: 30 + floor * 8,
-      maxHp: 30 + floor * 8,
-      atk: 5 + floor * 2,
-      def: 3 + floor,
-      spd: 4 + floor,
+      hp: at('hp'),
+      maxHp: at('hp'),
+      atk: at('atk'),
+      def: at('def'),
+      spd: at('spd'),
       traits: [],
       personalityTraits: [],
       primaryElement: null,

@@ -13,7 +13,7 @@ class CalendarPart {
     // Player natural HP recovery (30% per day)
     const player = this.state.player;
     if (player.hp < player.maxHp) {
-      const heal = Math.floor(player.maxHp * 0.3);
+      const heal = Math.floor(player.maxHp * this.balance.num('economy.csv', 'recovery', 'daily_player_heal_ratio'));
       player.hp = Math.min(player.maxHp, player.hp + heal);
     }
     // Player injury recovery
@@ -89,21 +89,22 @@ class CalendarPart {
   }
 
   calcMaintenanceCost() {
-    // economy_soul_curve v1.0 §5: 기본 20 + 개방 시설당 30 + 강화 단계당 12
-    let cost = 20;
-    if (this.state.equipment.compressor) cost += 15;
+    // economy_soul_curve v1.0 §5: 기본 + 압축기 + 시설당 + 강화 단계당
+    const m = key => this.balance.num('economy.csv', 'maintenance', key);
+    let cost = m('base_cost');
+    if (this.state.equipment.compressor) cost += m('compressor_cost');
     for (const fac of Object.values(this.state.facilities)) {
-      if (fac.level >= 1) cost += 30 + 12 * (fac.level - 1);
+      if (fac.level >= 1) cost += m('facility_base') + m('facility_per_enhance') * (fac.level - 1);
     }
     return cost;
   }
 
   processFacilityProduction() {
     const fac = this.state.facilities;
-    if (fac.well.level > 0) this.addMaterial('MAT_WATER', 3 * fac.well.level);
-    if (fac.slimeFarm.level > 0) this.addMaterial('MAT_SLIME_CORE', 2 * fac.slimeFarm.level);
-    if (fac.fishery.level > 0) this.addMaterial('MAT_POISON_FISH', 2 * fac.fishery.level);
-    if (fac.greenhouse.level > 0) this.addMaterial('MAT_CATALYST_HERB', 2 * fac.greenhouse.level);
+    for (const row of this.balance.getRows('economy.csv', 'facility_production')) {
+      const level = fac[row.facility].level;
+      if (level > 0) this.addMaterial(row.material, row.qty_per_level * level);
+    }
 
     // 가공소: 자동 가공 (레벨 × 횟수만큼 인벤토리 재료를 가공)
     if (fac.workshop.level > 0 && fac.workshop.unitId) {
@@ -114,7 +115,7 @@ class CalendarPart {
   // 가공소 자동 가공: 인벤토리에서 원재료를 가마로 가공
   processWorkshopAuto(level) {
     const results = [];
-    const maxProcesses = level * 2; // Lv1=2회, Lv2=4회, Lv3=6회
+    const maxProcesses = level * this.balance.num('economy.csv', 'workshop_auto', 'processes_per_level');
     const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE'];
 
     // Lv1: 가마만, Lv2: 가마+분쇄, Lv3: 가마+분쇄+압축

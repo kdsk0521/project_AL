@@ -79,7 +79,7 @@ class CraftingSystem {
     if (!this.engine.hasMaterial(matId)) return { success: false, reason: '재료가 부족합니다.' };
 
     // Stamina cost
-    if (!this.engine.useStamina(1)) {
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_process'))) {
       return { success: false, reason: '스태미나가 부족합니다.' };
     }
 
@@ -196,7 +196,7 @@ class CraftingSystem {
     if (!this.engine.hasMaterial(matIdA)) return { success: false, reason: `${matA.name}이(가) 부족합니다.` };
     if (!this.engine.hasMaterial(matIdB)) return { success: false, reason: `${matB.name}이(가) 부족합니다.` };
 
-    if (!this.engine.useStamina(2)) {
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_combine'))) {
       return { success: false, reason: '스태미나가 부족합니다.' };
     }
 
@@ -580,7 +580,7 @@ class CraftingSystem {
       }
     }
 
-    if (!this.engine.useStamina(2)) {
+    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_combine'))) {
       return { success: false, reason: '스태미나가 부족합니다.' };
     }
 

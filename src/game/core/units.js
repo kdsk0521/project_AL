@@ -93,8 +93,29 @@ class UnitsPart {
   }
 
   getBaseAffection(category) {
-    const base = { '\uC694\uAD34': 10, '\uC815\uB839': 20, '\uC778\uC870': 25, '\uC57C\uC218': 5, '\uD658\uC0C1': 0 };
+    const base = this.balance.getKV('economy.csv', 'base_affection');
     return base[category] || 10;
+  }
+
+  // 대분류별 능력치 줄 (combat.csv [category_stats])
+  categoryStats(category, fallback) {
+    const rows = this.balance.getRows('combat.csv', 'category_stats');
+    return rows.find(r => r.category === category) || rows.find(r => r.category === fallback);
+  }
+
+  // 경험치 합이 레벨 × 100 이상이면 한 단계 올린다 (전투·육성·조교 공용)
+  levelUpIfReady(unit) {
+    const totalExp = Object.values(unit.exp).reduce((s, v) => s + v, 0);
+    if (totalExp < unit.level * 100) return null;
+
+    unit.level++;
+    const g = this.categoryStats(unit.category, '정령');
+    unit.maxHp += g.growth_hp;
+    unit.hp = unit.maxHp;
+    unit.atk += g.growth_atk;
+    unit.def += g.growth_def;
+    unit.spd += g.growth_spd;
+    return { leveled: true, newLevel: unit.level };
   }
 
   // Unit lookup helpers
