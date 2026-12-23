@@ -75,11 +75,16 @@ module.exports = function (App) {
       return;
     }
 
+    if (!this.canActNow()) {
+      this.print(this.NO_AP_TEXT, 'error');
+      return;
+    }
     var result = this.dungeon.enterDungeon(floor);
     if (!result.success) {
       this.print(result.reason, 'error');
       return;
     }
+    this.payAct('미궁 탐사');
 
     this.print(result.message, 'success');
     this.updateStatus();

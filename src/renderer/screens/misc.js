@@ -60,7 +60,12 @@ module.exports = function (App) {
     }
 
     const unitId = this._compendiumList[idx - 1];
+    if (!this.canActNow()) {
+      this.print(this.NO_AP_TEXT, 'error');
+      return;
+    }
     const result = this.unit.buyFromCompendium(unitId);
+    if (result.success) this.payAct('광장');
     this.printBlank();
 
     if (result.success) {

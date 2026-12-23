@@ -472,6 +472,10 @@ module.exports = function (App) {
 
   App.prototype.handleFusionConfirm = function (cmd) {
     if (cmd.toLowerCase() === 'y') {
+      if (!this.canActNow()) {
+        this.print(this.NO_AP_TEXT, 'error');
+        return;
+      }
       const result = this.unit.executeFusion(this._fusionUnitA, this._fusionUnitB);
       this.printBlank();
       if (!result.success) {
@@ -479,6 +483,7 @@ module.exports = function (App) {
         this.showUnitManagement();
         return;
       }
+      this.payAct('연성진');
 
       if (result.isAccident) {
         this.print('합체 사고 발생! 예상치 못한 유닛이 탄생했다!', 'error');

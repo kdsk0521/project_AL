@@ -109,12 +109,17 @@ module.exports = function (App) {
     }
 
     var equipId = this._processingOptions[idx - 1].id;
+    if (!this.canActNow()) {
+      this.print(this.NO_AP_TEXT, 'error');
+      return;
+    }
     var result = this.crafting.processMaterial(this._processingMatId, equipId);
 
     if (!result.success) {
       this.print(result.reason, 'error');
       return;
     }
+    this.payAct('연성 공방');
 
     this.printBlank();
     this.print('가공 완료!', 'success');
@@ -218,6 +223,10 @@ module.exports = function (App) {
     this.printBlank();
     this.print('조합: ' + nameA + ' + ' + nameB, 'system');
 
+    if (!this.canActNow()) {
+      this.print(this.NO_AP_TEXT, 'error');
+      return;
+    }
     var result = this.crafting.combine(this._combineMatA, this._combineMatB);
 
     if (!result.success) {
@@ -225,6 +234,7 @@ module.exports = function (App) {
       this.showCrafting();
       return;
     }
+    this.payAct('연성 공방');
 
     this.printBlank();
     if (result.type === 'special') {
@@ -308,12 +318,17 @@ module.exports = function (App) {
       return;
     }
     var recipe = this._recipeList[idx - 1];
+    if (!this.canActNow()) {
+      this.print(this.NO_AP_TEXT, 'error');
+      return;
+    }
     var result = this.crafting.craftRecipe(recipe.id);
     this.printBlank();
     if (!result.success) {
       this.print(result.reason, 'error');
       return;
     }
+    this.payAct('연성 공방');
     this.print('제작 완료: ' + result.result.name, 'success');
     this._printTagSummary(result.result);
     var effect = result.result.effect;
