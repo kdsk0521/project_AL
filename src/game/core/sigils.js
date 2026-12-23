@@ -22,20 +22,12 @@ class SigilsPart {
     return names[n] || ('인(' + n + ')');
   }
 
-  // Fusion table builder
+  // 합체 결과 인 표 = fusion.csv (A·B 순서는 상관없음)
   buildFusionTable() {
     const table = {};
-    for (let a = 1; a <= 7; a++) {
-      for (let b = a; b <= 7; b++) {
-        let result = (a + b) % 7;
-        if (result === 0) result = 7;
-        // If result equals either input, shift +1
-        while (result === a || result === b) {
-          result = (result % 7) + 1;
-        }
-        table[`${a}_${b}`] = result;
-        table[`${b}_${a}`] = result;
-      }
+    for (const row of this.balance.getTable('fusion.csv')) {
+      table[`${row.sigil_a}_${row.sigil_b}`] = row.result;
+      table[`${row.sigil_b}_${row.sigil_a}`] = row.result;
     }
     return table;
   }
