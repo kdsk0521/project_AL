@@ -35,6 +35,21 @@ function loadActions(balance) {
 // Actions: caress(애무), stimulate(자극), tease(간지럼), press(압박), lick(핥기), tool(도구사용)
 // Global states: love(연모), submission(복종), lewdness(음란), fear(공포), resentment(반감)
 
+// 트레잇 표에서 부위를 부르는 이름
+const PART_TARGETS = { mouth: '입', chest: '가슴', v: 'V', c: 'C', anal: '애널', skin: '피부' };
+
+// 트레잇 표의 글로벌 이름 → 유닛 상태 이름
+const GLOBAL_KEYS = { 연모: 'love', 복종: 'submission', 음란: 'lewdness', 공포: 'fear', 반감: 'resentment' };
+
+// 글로벌 상승치마다 배율을 읽을 트레잇 효과 이름 (굴복·순종은 복종, 욕정은 음란의 다른 이름)
+const GLOBAL_TARGETS = {
+  loveGain: ['global.연모', 'global.전체', 'global.긍정'],
+  submissionGain: ['global.복종', 'global.굴복', 'global.순종', 'global.전체'],
+  lewdGain: ['global.음란', 'global.욕정', 'global.전체'],
+  fearGain: ['global.공포', 'global.전체', '불리global'],
+  resentGain: ['global.반감', 'global.전체', '불리global']
+};
+
 class TrainingSystem {
   constructor(engine) {
     this.engine = engine;
@@ -209,7 +224,7 @@ class TrainingSystem {
     }
 
     // 침투감도: 외부→내부 순서 강제
-    if (adultTrait === 'AT_INFILTRATION_SENSE') {
+    if (adultTrait === 'AT_INFILTRATION_SENSITIVITY') {
       const order = ['skin', 'mouth', 'chest', 'v', 'c', 'anal'];
       const threshold = 30;
       let unlockIdx = 0;
@@ -380,16 +395,31 @@ class TrainingSystem {
     const sen = unit.sensitivity;
     const gs = unit.globalState;
 
+    let redirectPart = null; // 감각혼선: 자극이 옮겨 간 부위
     const reaction = REACTIONS[adultTrait];
     if (reaction) {
       const c = { unit, action, actionId, hasTool, primaryPart, sen, gs, extraText, senGain, lewdGain, submissionGain, fearGain, resentGain, loveGain };
       reaction(c, this);
       ({ senGain, lewdGain, submissionGain, fearGain, resentGain, loveGain } = c);
+      redirectPart = c.redirectPart || null;
     }
 
-    // ═══ 다중 부위 감도 적용 ═══
+    // ═══ 트레잇 효과 적용 ═══
+    const mods = this._traitMods(unit, { 반복: rt.streak > 0 });
+    ({ lewdGain, submissionGain, fearGain, resentGain, loveGain } =
+      this._applyGlobalTraits(unit, mods, { lewdGain, submissionGain, fearGain, resentGain, loveGain }));
+
+    // ═══ 다중 부위 감도 적용 ═══ (성인 특성 반응 × 트레잇 배율)
+    const reactionMul = totalSenGain > 0 ? senGain / totalSenGain : 1;
+    totalSenGain = 0;
     for (const pr of partResults) {
+      if (redirectPart && pr.part === primaryPart) {
+        pr.part = redirectPart;
+        pr.partName = this.PART_NAMES[redirectPart];
+      }
+      pr.gain = this.engine.carryGain(unit, 'sen.' + pr.part, pr.gain * reactionMul * this._senRate(mods, pr.part));
       sen[pr.part] = (sen[pr.part] || 0) + pr.gain;
+      totalSenGain += pr.gain;
     }
 
     // Apply global state changes
@@ -398,6 +428,11 @@ class TrainingSystem {
     gs.fear = Math.max(0, Math.min(100, (gs.fear || 0) + fearGain));
     gs.resentment = Math.max(0, Math.min(100, (gs.resentment || 0) + resentGain));
     gs.love = Math.max(0, Math.min(100, (gs.love || 0) + loveGain));
+    // 변용 종착(반려·예속): 수치가 하나로 굳는다
+    for (const [target, key] of Object.entries(GLOBAL_KEYS)) {
+      const fixed = mods['global.' + target] && mods['global.' + target].set;
+      if (Number.isFinite(fixed)) gs[key] = fixed;
+    }
 
     // v2: 침염/변용 진행 (v1 위 비파괴 추가 레이어)
     const _chv = this._applyChimyeomVariation(unit, { 연모: loveGain, 복종: submissionGain, 음란: lewdGain, 공포: fearGain, 반감: resentGain }, totalSenGain * this._pleasureScale()); // 스케일 = balance/actions.csv [training_constants]
@@ -558,11 +593,34 @@ class TrainingSystem {
   // Get milestone for part experience level
   // v2: 침염/변용 진행 — v1 globalState 위에 얹는 추가 레이어 (비파괴).
   // 유닛 트레잇 effects 집계 (조교 훅 소비용 — 시스템 패스 2026-07-17)
-  _traitMods(unit) {
-    const reg = (this.engine.data && this.engine.data.traits) || [];
-    const ids = new Set([...(unit.traits || []), ...(unit.personalityTraits || [])]);
-    const objs = reg.filter(t => ids.has(t.id) || ids.has(t.name));
-    return R.resolveEffects(objs, { 호감도: unit.affection || 0, hpPct: unit.maxHp ? unit.hp / unit.maxHp : 1 });
+  _traitMods(unit, ctx = {}) {
+    // 타고난 성인 특성은 유닛 트레잇 목록에 없다. 전용 반응이 있으면 그쪽이 처리하고, 없으면 표의 효과를 쓴다.
+    const innate = this.getAdultTrait(unit);
+    const extra = innate && !REACTIONS[innate] ? [innate] : [];
+    return this.engine.traitMods(unit, { 동석: ['주인'], ...ctx }, extra);
+  }
+
+  // 부위 감도 상승 배율
+  _senRate(mods, part) {
+    return ['감도', '감도.전부위', '감도.부위', '감도.' + PART_TARGETS[part]]
+      .reduce((rate, target) => rate * R.gainRate(mods, target), 1);
+  }
+
+  // 글로벌 5종 상승에 트레잇 배율 적용. 내려가는 값은 그대로 둔다.
+  _applyGlobalTraits(unit, mods, gains) {
+    const out = { ...gains };
+    for (const [key, targets] of Object.entries(GLOBAL_TARGETS)) {
+      if (!(gains[key] > 0)) continue;
+      let rate = 1;
+      for (const target of targets) {
+        const m = mods[target];
+        if (!m) continue;
+        if (m.immune) rate = 0;
+        rate *= (m.gainMult == null ? 1 : m.gainMult) * (m.mult == null ? 1 : m.mult);
+      }
+      out[key] = this.engine.carryGain(unit, key, gains[key] * rate);
+    }
+    return out;
   }
 
   _feedCapPct() {

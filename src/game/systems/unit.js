@@ -2,6 +2,9 @@
 
 const SE = require('./synthesisEngine'); // v2 모순쌍
 
+// 육성으로 직접 얻을 수 있는 획득 방식 (빈칸 = 처음부터 있던 기본 트레잇)
+const DIRECT_ACQUIRE = new Set(['', '초기', '후보풀']);
+
 // Unit System - Fusion, trait inheritance, experience, training
 class UnitSystem {
   constructor(engine) {
@@ -369,7 +372,7 @@ class UnitSystem {
     unit.exp.body += Math.floor(5 * this.getSigilExpMultiplier(unit.sigil, 'body'));
 
     // Affection change
-    unit.affection += 1;
+    this.engine.gainAffection(unit, 1);
 
     // Check trait unlock
     const unlocked = this.checkTraitUnlock(unit, 'combat');
@@ -397,8 +400,7 @@ class UnitSystem {
     unit.exp.personality += expGain;
 
     // Affection increase
-    const affGain = 2 + Math.floor(Math.random() * 3);
-    unit.affection = Math.min(100, unit.affection + affGain);
+    const affGain = this.engine.gainAffection(unit, 2 + Math.floor(Math.random() * 3));
 
     // Check trait unlock + level up
     const unlocked = this.checkTraitUnlock(unit, 'personality');
@@ -564,9 +566,15 @@ class UnitSystem {
       adult: '성인'
     };
 
+    // 육성으로 직접 얻는 것은 T1~T2뿐. T3~T4는 합성으로만 나오되, 합체로 물려받은 잠재력이 있으면 발현할 수 있다.
+    const potential = unit.potential || {};
+    const direct = t => t.tier <= 2 && DIRECT_ACQUIRE.has(t.acquire || '');
+    const inherited = t => potential[t.id] && t.tier <= 4;
+
     return traits.filter(t =>
       t.category === poolCategory[pool] &&
-      !unit.traits.includes(t.id)
+      !unit.traits.includes(t.id) &&
+      (direct(t) || inherited(t))
     );
   }
 
@@ -587,15 +595,15 @@ class UnitSystem {
     const itemName = item ? item.name : itemId;
 
     // Effect depends on item type
-    let affGain = 3;
+    let baseGain = 3;
     let message = `${unit.name}에게 ${itemName}을(를) 주었다.`;
 
     if (item && item.category === 'consumable_food') {
-      affGain = 5;
+      baseGain = 5;
       message += ' 맛있게 먹었다.';
     }
 
-    unit.affection = Math.min(100, unit.affection + affGain);
+    const affGain = this.engine.gainAffection(unit, baseGain);
 
     return { success: true, affGain, message };
   }
