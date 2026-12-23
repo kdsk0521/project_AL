@@ -365,4 +365,8 @@ module.exports = function (App) {
     this.updateStatus();
     this.showRecipeList();
   };
+
+  App.prototype.handleCraftResult = function (cmd) {
+    if (this._craftResultHandler) this._craftResultHandler(cmd); else this.showCrafting();
+  };
 };
