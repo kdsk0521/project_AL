@@ -28,7 +28,8 @@ class CombatSystem {
   }
 
   toBattleUnit(unit, isAlly) {
-    const apFromSpeed = Math.min(4, Math.max(2, Math.floor(unit.spd / 8) + 2));
+    const ap = key => this.engine.balance.num('combat.csv', 'ap_system', key);
+    const apFromSpeed = Math.min(ap('max_ap'), Math.max(ap('min_ap'), Math.floor(unit.spd / ap('speed_divisor')) + ap('speed_base_add')));
     return {
       instanceId: unit.instanceId || unit.unitId,
       name: unit.name,
@@ -342,8 +343,9 @@ class CombatSystem {
     if (atk + def === 0) return 0;
     const rawDamage = atk * (atk / (atk + def)) * multiplier * this._damageScale();
     // Add ±10% variance
-    const variance = 0.9 + Math.random() * 0.2;
-    return Math.max(1, Math.floor(rawDamage * variance));
+    const f = key => this.engine.balance.num('combat.csv', 'damage_formula', key);
+    const variance = f('variance_min') + Math.random() * f('variance_spread');
+    return Math.max(f('min_damage'), Math.floor(rawDamage * variance));
   }
 
   _damageScale() {
@@ -411,7 +413,7 @@ class CombatSystem {
         unit.hp = Math.max(0, ally.hp);
         if (ally.isKO) {
           unit.isKnockedOut = true;
-          unit.recoveryDays = 3;
+          unit.recoveryDays = this.engine.balance.num('economy.csv', 'recovery', 'ko_recovery_days');
           unit.hp = 0;
         }
       }
@@ -419,10 +421,14 @@ class CombatSystem {
 
     // Commander system: player doesn't take direct damage in combat
     // But if all units are KO'd (loss), player takes injury
-    if (!results.won) {
-      const injury = Math.floor(this.engine.state.player.maxHp * 0.2);
+    // 도주는 부상 없음
+    if (this.battleState.result === 'lose') {
+      const injury = Math.floor(this.engine.state.player.maxHp * this.engine.balance.num('combat.csv', 'commander', 'player_injury_on_wipe'));
       this.engine.state.player.hp = Math.max(0, this.engine.state.player.hp - injury);
       results.playerInjury = injury;
+      if (this.engine.state.player.hp <= 0) {
+        this.engine.state.player.recoveryDays = this.engine.balance.num('economy.csv', 'recovery', 'player_injury_recovery_days');
+      }
     }
 
     return results;
@@ -430,11 +436,12 @@ class CombatSystem {
 
   generateDrops(enemy) {
     const drops = [];
+    const rate = key => this.engine.balance.num('combat.csv', 'drop_rates', key);
 
     // Boss drops: slime core (bulk) + spring
     if (enemy.isBoss) {
-      drops.push({ id: 'MAT_SLIME_CORE', qty: 5 + Math.floor(Math.random() * 4), name: '슬라임핵' });
-      drops.push({ id: 'MAT_SPRING', qty: 1, name: '스프링' });
+      drops.push({ id: 'MAT_SLIME_CORE', qty: rate('boss_slime_qty_min') + Math.floor(Math.random() * (rate('boss_slime_qty_max') - rate('boss_slime_qty_min') + 1)), name: '슬라임핵' });
+      drops.push({ id: 'MAT_SPRING', qty: rate('boss_spring_qty'), name: '스프링' });
       return drops;
     }
 
@@ -456,24 +463,46 @@ class CombatSystem {
 
     // Main drop (60% chance) — based on primary element
     const mainPool = elementDrops[enemy.primaryElement] || ['MAT_SLIME_CORE'];
-    if (Math.random() < 0.6) {
+    if (Math.random() < rate('unit_main_drop_rate')) {
       const pick = mainPool[Math.floor(Math.random() * mainPool.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
     }
 
     // Bonus drop (25% chance) — random from all Tier 1
-    if (Math.random() < 0.25) {
+    if (Math.random() < rate('unit_bonus_drop_rate')) {
       const allT1 = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_WATER', 'MAT_SLIME_CORE'];
       const pick = allT1[Math.floor(Math.random() * allT1.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
     }
 
     // Slime core always has a small chance (15%) from any unit combat
-    if (Math.random() < 0.15) {
+    if (Math.random() < rate('unit_slime_chance')) {
       drops.push({ id: 'MAT_SLIME_CORE', qty: 1, name: '슬라임핵' });
     }
 
     return drops;
+  }
+
+  // 전투 중 아이템 사용 → { kind, target, value, ko }
+  // 회복 = 체력이 가장 낮은 아군, 피해 = 맨 앞의 적
+  useItem(item) {
+    this.engine.removeMaterial(item.id, 1);
+    const { type, value } = item.effect;
+    if (type === 'heal') {
+      const allies = this.battleState.allies.filter(u => !u.isKO);
+      const target = allies.reduce((min, u) => u.hp < min.hp ? u : min, allies[0]);
+      if (!target) return { kind: 'none' };
+      target.hp = Math.min(target.maxHp, target.hp + value);
+      return { kind: 'heal', target, value };
+    }
+    if (type === 'damage') {
+      const target = this.battleState.enemies.find(u => !u.isKO);
+      if (!target) return { kind: 'none' };
+      target.hp = Math.max(0, target.hp - value);
+      if (target.hp <= 0) target.isKO = true;
+      return { kind: 'damage', target, value, ko: target.isKO };
+    }
+    return { kind: 'other' };
   }
 
   // Flee attempt
@@ -492,14 +521,8 @@ class CombatSystem {
   // Create enemy unit for dungeon encounter
   createEnemyFromDef(unitDef, levelScale = 0) {
     const level = unitDef.level + levelScale;
-    const catStats = {
-      '요괴': { hp: 100, atk: 18, def: 12, spd: 12 },
-      '정령': { hp: 100, atk: 14, def: 14, spd: 14 },
-      '인조': { hp: 120, atk: 14, def: 18, spd: 8 },
-      '야수': { hp: 80, atk: 14, def: 8, spd: 18 },
-      '환상': { hp: 70, atk: 10, def: 10, spd: 10 }
-    };
-    const base = catStats[unitDef.category] || catStats['요괴'];
+    const stats = this.engine.categoryStats(unitDef.category, '요괴');
+    const base = { hp: stats.base_hp, atk: stats.base_atk, def: stats.base_def, spd: stats.base_spd };
 
     return {
       unitId: unitDef.id,
@@ -522,39 +545,23 @@ class CombatSystem {
 
   // Level up check (same logic as unit.js)
   checkUnitLevelUp(unit) {
-    const totalExp = Object.values(unit.exp).reduce((s, v) => s + v, 0);
-    const threshold = unit.level * 100;
-    if (totalExp < threshold) return null;
-
-    unit.level++;
-    const catStats = {
-      '요괴': { hp: 5, atk: 3, def: 2, spd: 2 },
-      '정령': { hp: 5, atk: 2, def: 2, spd: 2 },
-      '인조': { hp: 6, atk: 2, def: 3, spd: 1 },
-      '야수': { hp: 4, atk: 2, def: 1, spd: 3 },
-      '환상': { hp: 3, atk: 2, def: 2, spd: 2 }
-    };
-    const growth = catStats[unit.category] || catStats['정령'];
-    unit.maxHp += growth.hp;
-    unit.hp = unit.maxHp;
-    unit.atk += growth.atk;
-    unit.def += growth.def;
-    unit.spd += growth.spd;
-    return { leveled: true, newLevel: unit.level };
+    return this.engine.levelUpIfReady(unit);
   }
 
   // Create slime enemy (non-negotiable)
   createSlime(floor) {
     const level = 2 + floor;
+    const n = key => this.engine.balance.num('combat.csv', 'slime_scaling', key);
+    const at = stat => n(`base_${stat}`) + floor * n(`${stat}_per_floor`);
     return {
       unitId: 'ENEMY_SLIME',
       name: '슬라임',
       level,
-      hp: 30 + floor * 8,
-      maxHp: 30 + floor * 8,
-      atk: 5 + floor * 2,
-      def: 3 + floor,
-      spd: 4 + floor,
+      hp: at('hp'),
+      maxHp: at('hp'),
+      atk: at('atk'),
+      def: at('def'),
+      spd: at('spd'),
       traits: [],
       personalityTraits: [],
       primaryElement: null,
@@ -565,66 +572,35 @@ class CombatSystem {
   }
 
   // Create boss enemy
+  // 능력치 = combat.csv [boss_stats]
   createBoss(floor) {
-    if (floor === 5) {
-      return {
-        unitId: 'BOSS_GIANT_SLIME',
-        name: '거대 슬라임',
-        level: 8,
-        hp: 200,
-        maxHp: 200,
-        atk: 22,
-        def: 15,
-        spd: 6,
-        traits: [],
-        personalityTraits: [],
-        primaryElement: null,
-        category: '요괴',
-        defenseProfile: { physical: 20, 열: 8, 위: 8, 동: 8, 광: 8, 식: 8 },
-        isBoss: true,
-        isSlime: true
-      };
-    } else if (floor === 10) {
-      return {
-        unitId: 'BOSS_MUTANT_SLIME',
-        name: '변이 슬라임',
-        level: 16,
-        hp: 400,
-        maxHp: 400,
-        atk: 35,
-        def: 25,
-        spd: 10,
-        traits: [],
-        personalityTraits: [],
-        primaryElement: '식',
-        category: '요괴',
-        defenseProfile: { physical: 30, 열: 15, 위: 15, 동: 15, 광: 15, 식: 20 },
-        isBoss: true,
-        isSlime: true,
-        canSplit: true // Gimmick: splits at 50% HP
-      };
-    } else if (floor === 15) {
-      return {
-        unitId: 'BOSS_BERSERK_SLIME',
-        name: '폭주 슬라임',
-        level: 24,
-        hp: 700,
-        maxHp: 700,
-        atk: 50,
-        def: 35,
-        spd: 14,
-        traits: [],
-        personalityTraits: [],
-        primaryElement: '동',
-        category: '요괴',
-        defenseProfile: { physical: 40, 열: 25, 위: 25, 동: 30, 광: 25, 식: 25 },
-        isBoss: true,
-        isSlime: true,
-        canSplit: true,
-        elementShift: true // Gimmick: changes resistance each round
-      };
+    const row = this.engine.balance.getRows('combat.csv', 'boss_stats').find(r => r.floor === floor);
+    if (!row) return this.createSlime(floor); // 표에 없는 층은 일반 슬라임
+    const defenseProfile = { physical: row.def_physical };
+    for (const el of ['열', '위', '동', '광', '식']) {
+      defenseProfile[el] = el === row.element ? row.def_own : row.def_other;
     }
-    return this.createSlime(floor);
+    const boss = {
+      unitId: row.id,
+      name: row.name,
+      level: row.level,
+      hp: row.hp,
+      maxHp: row.hp,
+      atk: row.atk,
+      def: row.def,
+      spd: row.spd,
+      traits: [],
+      personalityTraits: [],
+      primaryElement: row.element,
+      category: '요괴',
+      defenseProfile,
+      isBoss: true,
+      isSlime: true
+    };
+    const gimmicks = (row.gimmick || '').split('+');
+    if (gimmicks.includes('split')) boss.canSplit = true;           // 체력 절반에서 분열
+    if (gimmicks.includes('elementShift')) boss.elementShift = true; // 라운드마다 내성 변화
+    return boss;
   }
 }
 

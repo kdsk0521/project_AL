@@ -43,6 +43,9 @@ module.exports = function (App) {
     if (['1', '2', '3'].includes(cmd)) {
       var slot = parseInt(cmd) - 1;
       if (this.engine.loadGame(slot)) {
+        this.crafting.restoreMissingItems();
+        this._currentSaveSlot = slot; // 이후 자동 저장도 이 슬롯에
+        this._hubLog = null;
         this.print('슬롯 ' + cmd + ' 불러오기 완료!', 'success');
         this.updateStatus();
         this.showTownMenu();
@@ -87,6 +90,7 @@ module.exports = function (App) {
     if (['1', '2', '3'].includes(cmd)) {
       this._currentSaveSlot = parseInt(cmd) - 1;
       this.engine.newGame();
+      this._hubLog = null;
       this.engine.saveGame(this._currentSaveSlot);
       this.showIntro();
     } else {

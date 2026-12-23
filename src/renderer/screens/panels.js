@@ -100,7 +100,7 @@ module.exports = function (App) {
     const v = u.변용도 || {};
     let best = null;
     for (const r of Object.keys(v)) {
-      if (v[r] >= 1 && (!best || v[r] > v[best].degree)) best = { route: r, degree: v[r] };
+      if (v[r] >= 1 && (!best || v[r] > best.degree)) best = { route: r, degree: v[r] };
     }
     return best;
   };

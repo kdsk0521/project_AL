@@ -239,20 +239,11 @@ module.exports = function (App) {
       }
 
       const selected = healItems[idx - 1];
-      self.engine.removeMaterial(selected.id, 1);
-
-      if (u.isKnockedOut) {
-        // 기절 해제 + HP 부분 회복
-        u.isKnockedOut = false;
-        u.recoveryDays = 0;
-        u.hp = Math.min(u.maxHp, Math.floor(u.maxHp * 0.3) + (selected.effect.value || 20));
+      const healed = self.unit.healWithItem(u, selected);
+      if (healed.revived) {
         self.print(`${selected.name}을(를) 사용! ${u.name}의 기절이 풀렸다! (HP: ${u.hp}/${u.maxHp})`, 'success');
       } else {
-        // HP 회복
-        const healAmt = selected.effect.value || 20;
-        const before = u.hp;
-        u.hp = Math.min(u.maxHp, u.hp + healAmt);
-        self.print(`${selected.name}을(를) 사용! ${u.name}의 HP ${before} → ${u.hp} (+${u.hp - before})`, 'success');
+        self.print(`${selected.name}을(를) 사용! ${u.name}의 HP ${healed.before} → ${u.hp} (+${u.hp - healed.before})`, 'success');
       }
 
       self.printBlank();
@@ -348,7 +339,7 @@ module.exports = function (App) {
     const inParty = party.includes(u.instanceId);
 
     if (inParty) {
-      this.engine.state.party = party.filter(id => id !== u.instanceId);
+      this.unit.leaveParty(u);
       this.print(`${u.name}을(를) 파티에서 제외했습니다.`, 'system');
     } else {
       if (party.length >= this.engine.state.maxPartySize) {
@@ -363,7 +354,7 @@ module.exports = function (App) {
         this.print('시설에 배치된 유닛은 파티에 편성할 수 없습니다. 먼저 해제해주세요.', 'error');
         return;
       }
-      party.push(u.instanceId);
+      this.unit.joinParty(u);
       this.print(`${u.name}을(를) 파티에 편성했습니다.`, 'success');
     }
     this.printBlank();
@@ -390,11 +381,11 @@ module.exports = function (App) {
       self.handleUnitDetail = origHandler;
       if (c.toLowerCase() === 'y') {
         const result = self.unit.deliverUnit(self._selectedUnitId);
-        if (self.engine.state.tutorial) self.engine.state.tutorial.firstDelivery = true;
+        self.engine.markTutorial('firstDelivery');
         if (result.success) {
           self.print(result.message, 'success');
           self.updateStatus();
-          self.showUnitManagement();
+          self.keepMessages(function () { self.showUnitManagement(); });
         } else {
           self.print(result.reason, 'error');
           self.showUnitDetail();
@@ -510,7 +501,7 @@ module.exports = function (App) {
       this.printBlank();
       this.setActions([{key:'0', label:'돌아가기'}]);
       this.updateStatus();
-      this.showUnitManagement();
+      this.keepMessages(() => this.showUnitManagement());
     } else {
       this.print('합체를 취소했습니다.', 'dim');
       this.showUnitDetail();

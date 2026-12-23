@@ -234,7 +234,7 @@ module.exports = function (App) {
     }
 
     this.print('결과: ' + result.result.name, 'success');
-    if (this.engine.state.tutorial) this.engine.state.tutorial.firstCrafting = true;
+    this.engine.markTutorial('firstCrafting');
     this._printTagSummary(result.result);
     if (result.result.effect && result.result.effect.desc) {
       this.print('  효과: ' + result.result.effect.desc, 'dim');
@@ -244,31 +244,11 @@ module.exports = function (App) {
     }
 
     // Special: 압축기 제작 시 자동 설비 설치
-    if (result.result.id === 'ITEM_COMPRESSOR' && !this.engine.state.equipment.compressor) {
-      this.engine.removeMaterial('ITEM_COMPRESSOR', 1);
-      this.engine.state.equipment.compressor = true;
-      this.engine.state.milestones.compressorBuilt = true;
+    if (result.result.id === 'ITEM_COMPRESSOR' && this.engine.installCompressor()) {
       this.printBlank();
       this.print('★ 압축기가 공방에 설치되었다!', 'success');
       this.print('  새로운 가공 경로 개방: 압축 (위 주입 + 동 해방)', 'lore');
       this.print('  주의: 이제부터 월간 유지비가 발생합니다.', 'error');
-    }
-
-    // 채집 도구 업그레이드 자동 장착
-    var toolUpgrades = {
-      'TOOL_PICKAXE_2': { key: 'pickaxe', tier: 2, name: '단단한 곡괭이' },
-      'TOOL_SICKLE_2':  { key: 'sickle',  tier: 2, name: '날카로운 낫' },
-      'TOOL_FISHING_ROD_2': { key: 'rod', tier: 2, name: '튼튼한 낚시대' },
-    };
-    var upgrade = toolUpgrades[result.result.id];
-    if (upgrade) {
-      this.engine.removeMaterial(result.result.id, 1);
-      var tool = this.engine.state.gatherTools[upgrade.key];
-      tool.id = result.result.id;
-      tool.tier = upgrade.tier;
-      tool.name = upgrade.name;
-      this.printBlank();
-      this.print('★ ' + upgrade.name + ' 장착! 채집량 ×' + (1 + (upgrade.tier - 1) * 0.5), 'success');
     }
 
     // 조합 상태 리셋
@@ -336,33 +316,24 @@ module.exports = function (App) {
     }
     this.print('제작 완료: ' + result.result.name, 'success');
     this._printTagSummary(result.result);
-    if (result.result.effect) {
-      this.print('  효과: ' + result.result.effect, 'dim');
-    }
+    var effect = result.result.effect;
+    var effectText = effect && (typeof effect === 'string' ? effect : effect.desc);
+    if (effectText) this.print('  효과: ' + effectText, 'dim');
 
     // 압축기 자동 설치
-    if (result.result.id === 'ITEM_COMPRESSOR' && !this.engine.state.equipment.compressor) {
-      this.engine.removeMaterial('ITEM_COMPRESSOR', 1);
-      this.engine.state.equipment.compressor = true;
-      this.engine.state.milestones.compressorBuilt = true;
+    if (result.result.id === 'ITEM_COMPRESSOR' && this.engine.installCompressor()) {
       this.printBlank();
       this.print('★ 압축기가 공방에 설치되었다!', 'success');
-    }
-
-    // 채집 도구 자동 장착
-    var toolUp = { 'TOOL_PICKAXE_2':{key:'pickaxe',tier:2}, 'TOOL_SICKLE_2':{key:'sickle',tier:2}, 'TOOL_FISHING_ROD_2':{key:'rod',tier:2} };
-    var tu = toolUp[result.result.id];
-    if (tu) {
-      this.engine.removeMaterial(result.result.id, 1);
-      var tool = this.engine.state.gatherTools[tu.key];
-      tool.id = result.result.id;
-      tool.tier = tu.tier;
-      tool.name = result.result.name;
-      this.print('★ ' + result.result.name + ' 장착!', 'success');
+      this.print('  주의: 이제부터 월간 유지비가 발생합니다.', 'error');
     }
 
     this.printBlank();
     this.updateStatus();
-    this.showRecipeList();
+    var self = this;
+    this.keepMessages(function () { self.showRecipeList(); });
+  };
+
+  App.prototype.handleCraftResult = function (cmd) {
+    if (this._craftResultHandler) this._craftResultHandler(cmd); else this.showCrafting();
   };
 };

@@ -25,7 +25,7 @@ module.exports = function (App) {
     uniquePool.forEach((unitId, i) => {
       const ud = this.engine.getUnitDef(unitId);
       if (ud) {
-        const price = ud.level * 15;
+        const price = this.unit.compendiumPrice(ud);
         const canBuy = this.engine.state.soulPower >= price;
         this._compendiumList.push(unitId);
         if (canBuy) {
@@ -73,7 +73,7 @@ module.exports = function (App) {
     this.updateStatus();
 
     // Refresh compendium
-    this.showCompendium();
+    this.keepMessages(() => this.showCompendium());
   };
 
   // ============================================================

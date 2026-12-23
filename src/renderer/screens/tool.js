@@ -135,34 +135,17 @@ module.exports = function (App) {
         if (c === '0') { self.showToolDetail(); return; }
         var pi = parseInt(c);
         if (pi >= 1 && pi <= 3) {
-          var part = tool.parts[pi - 1];
-          var recipeKey = self._selectedToolKey + '_' + (pi - 1);
-          var mats = recipes[recipeKey] || [];
-
-          // 재료 체크
-          if (!mats.every(function (m) { return self.engine.hasMaterial(m); })) {
-            self.print('재료가 부족합니다.', 'error');
+          var done = self.tool.resetPart(self._selectedToolKey, pi - 1);
+          if (!done.success) {
+            self.print(done.reason, 'error');
             self.showToolDetail();
             return;
           }
-
-          if (part.tier > 0) {
-            // 현재 부품 → 보관함
-            self.engine.state.partInventory.push({
-              toolKey: self._selectedToolKey,
-              slot: part.slot,
-              tags: [].concat(part.tags || []),
-              tier: part.tier
-            });
-            self.print(part.slot + ' [' + (part.tags || []).join(',') + ' t' + part.tier + ']을(를) 보관함에 저장.', 'success');
+          if (done.stored) {
+            self.print(done.stored.slot + ' [' + done.stored.tags.join(',') + ' t' + done.stored.tier + ']을(를) 보관함에 저장.', 'success');
           }
-
-          // 재료 소모 + t0 리셋
-          for (var mi = 0; mi < mats.length; mi++) self.engine.removeMaterial(mats[mi], 1);
-          self.print('재료 소모: ' + mats.map(function (m) { return self.engine.getMaterialName(m); }).join(' + '), 'dim');
-          part.tags = [];
-          part.tier = 0;
-          self.print('새 t0 ' + part.slot + ' 제작 완료!', 'success');
+          self.print('재료 소모: ' + done.cost.map(function (m) { return self.engine.getMaterialName(m); }).join(' + '), 'dim');
+          self.print('새 t0 ' + done.part.slot + ' 제작 완료!', 'success');
         }
         self.showToolDetail();
       };
@@ -171,28 +154,10 @@ module.exports = function (App) {
     // 보관함에서 재장착 (s1, s2, ...)
     if (cmd.startsWith('s')) {
       var si = parseInt(cmd.substring(1));
-      var tool = this.engine.state.tools[this._selectedToolKey];
-      var stored = this.engine.state.partInventory.filter(function (p) { return p.toolKey === this._selectedToolKey; }.bind(this));
+      var stored = this.tool.storedParts(this._selectedToolKey);
       if (si >= 1 && si <= stored.length) {
         var storedPart = stored[si - 1];
-        // 같은 슬롯의 현재 부품을 보관함으로
-        var slotIdx = tool.parts.findIndex(function (p) { return p.slot === storedPart.slot; });
-        if (slotIdx >= 0) {
-          var current = tool.parts[slotIdx];
-          if (current.tier > 0) {
-            this.engine.state.partInventory.push({
-              toolKey: this._selectedToolKey,
-              slot: current.slot,
-              tags: [].concat(current.tags || []),
-              tier: current.tier
-            });
-          }
-          // 보관함 부품을 장착
-          current.tags = [].concat(storedPart.tags || []);
-          current.tier = storedPart.tier;
-          // 보관함에서 제거
-          var globalIdx = this.engine.state.partInventory.indexOf(storedPart);
-          if (globalIdx >= 0) this.engine.state.partInventory.splice(globalIdx, 1);
+        if (this.tool.equipStored(this._selectedToolKey, storedPart)) {
           this.print(storedPart.slot + ' [' + (storedPart.tags || []).join(',') + ' t' + storedPart.tier + '] 장착!', 'success');
         }
         this.showToolDetail();
@@ -277,39 +242,18 @@ module.exports = function (App) {
       return;
     }
 
-    this.engine.removeMaterial(matId, 1);
+    var up = this.tool.upgradePart(this._selectedToolKey, this._selectedPartIdx || 0, mat);
+    var part = up.part;
 
-    var tool = this.engine.state.tools[this._selectedToolKey];
-    var partIdx = this._selectedPartIdx || 0;
-    var part = tool.parts[partIdx];
-
-    // 투입 아이템의 태그를 부품에 누적
-    var tags = mat.tags || {};
-    var funcs = (tags.functions || (tags.function ? (Array.isArray(tags.function) ? tags.function : [tags.function]) : [])).filter(Boolean);
-    var elems = (tags.elements || (tags.element ? (Array.isArray(tags.element) ? tags.element : [tags.element]) : [])).filter(Boolean);
-    var newTags = [].concat(funcs, elems);
-
-    if (!part.tags) part.tags = [];
-    var beforeTier = this._partTier(part);
-    part.tags.push.apply(part.tags, newTags);
-    var afterTier = this._partTier(part);
-
-    this.print(part.slot + '에 태그 추가: [' + newTags.join(', ') + ']', 'success');
+    this.print(part.slot + '에 태그 추가: [' + up.added.join(', ') + ']', 'success');
     this.print('  현재 태그: ' + this._partSummary(part), 'dim');
-    if (afterTier > beforeTier) {
-      this.print('  ★ tier 상승! t' + beforeTier + ' → t' + afterTier, 'success');
+    if (up.afterTier > up.beforeTier) {
+      this.print('  ★ tier 상승! t' + up.beforeTier + ' → t' + up.afterTier, 'success');
     } else {
-      this.print('  tier: ' + afterTier + ' (태그 다양화)', 'dim');
+      this.print('  tier: ' + up.afterTier + ' (태그 다양화)', 'dim');
     }
 
-    // BUG FIX: compute inputTier from newTags before using it
-    var inputCounts = {};
-    newTags.forEach(function(t) { inputCounts[t] = (inputCounts[t]||0)+1; });
-    var inputTier = Object.keys(inputCounts).length > 0
-      ? Math.floor(Object.values(inputCounts).reduce(function(s,v){return s+v;},0) / Object.keys(inputCounts).length)
-      : 0;
-
-    this.print('  투입: ' + mat.name + ' (태그밀도 t' + inputTier + ')', 'dim');
+    this.print('  투입: ' + mat.name + ' (태그밀도 t' + up.inputTier + ')', 'dim');
     this.printBlank();
     this.updateStatus();
     this.showToolUpgrade();

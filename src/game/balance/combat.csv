@@ -1,4 +1,4 @@
-; 전투 밸런스 테이블
+; 전투 밸런스 표 — 게임이 이 파일을 직접 읽는다. 여기 숫자를 고치면 게임에 바로 반영된다.
 
 ; === 대분류별 기초 스탯 ===
 ; category: 대분류, base_hp/atk/def/spd: 기본값, growth_hp/atk/def/spd: 레벨업 성장치
@@ -11,11 +11,13 @@ category,base_hp,base_atk,base_def,base_spd,growth_hp,growth_atk,growth_def,grow
 환상,70,10,10,10,3,2,2,2
 
 ; === 보스 스탯 ===
+; def_physical / def_other / def_own: 물리 내성, 나머지 원소 내성, 자기 원소 내성
+; gimmick: split=체력 절반에서 분열, elementShift=라운드마다 내성 변화 (여러 개는 +)
 [boss_stats]
-floor,name,level,hp,atk,def,spd,element,gimmick,drop_slime,drop_spring
-5,거대 슬라임,8,200,22,15,6,,none,8,1
-10,변이 슬라임,16,400,35,25,10,식,split,8,1
-15,폭주 슬라임,24,700,50,35,14,동,split+elementShift,8,1
+floor,id,name,level,hp,atk,def,spd,element,def_physical,def_other,def_own,gimmick
+5,BOSS_GIANT_SLIME,거대 슬라임,8,200,22,15,6,,20,8,8,
+10,BOSS_MUTANT_SLIME,변이 슬라임,16,400,35,25,10,식,30,15,20,split
+15,BOSS_BERSERK_SLIME,폭주 슬라임,24,700,50,35,14,동,40,25,30,split+elementShift
 
 ; === 슬라임 스케일링 ===
 ; floor별 기본 슬라임 스탯
@@ -40,12 +42,11 @@ speed_base_add,2
 ; damage = ATK * (ATK / (ATK + DEF)) * multiplier * variance
 [damage_formula]
 variance_min,0.9
-variance_max,1.1
+variance_spread,0.2
 min_damage,1
 
 ; === 드랍 확률 ===
 [drop_rates]
-slime_drop_rate,1.0
 unit_main_drop_rate,0.6
 unit_bonus_drop_rate,0.25
 unit_slime_chance,0.15
@@ -56,7 +57,6 @@ boss_slime_qty_max,8
 ; === 커맨더 시스템 ===
 [commander]
 player_injury_on_wipe,0.2
-player_target_rate,0
 
 ; 전투 전역 상수 (밸런싱 패스 2026-08-07 — 시뮬 근거 ledger §10)
 [combat_constants]

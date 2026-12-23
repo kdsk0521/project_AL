@@ -137,24 +137,13 @@ module.exports = function (App) {
 
   App.prototype._cb2UseItem = function (item) {
     if (!item || item.qty <= 0) return;
-    this.engine.removeMaterial(item.id, 1);
-    const bs = this.combat.battleState;
-    if (item.effect.type === 'heal') {
-      const allies = bs.allies.filter(u => !u.isKO);
-      const target = allies.reduce((min, u) => u.hp < min.hp ? u : min, allies[0]);
-      if (target) {
-        target.hp = Math.min(target.maxHp, target.hp + item.effect.value);
-        this._cb2AddLog(`[소모품] ${item.name} — ${target.name} HP +${item.effect.value}`, 'use');
-      }
-    } else if (item.effect.type === 'damage') {
-      const enemies = bs.enemies.filter(u => !u.isKO);
-      if (enemies.length) {
-        const t = enemies[0];
-        t.hp = Math.max(0, t.hp - item.effect.value);
-        this._cb2AddLog(`[소모품] ${item.name} — ${t.name}에게 ${item.effect.value} 피해`, 'use');
-        if (t.hp <= 0) { t.isKO = true; this._cb2AddLog(`${t.name} 쓰러짐.`, 'ko'); }
-      }
-    } else {
+    const used = this.combat.useItem(item);
+    if (used.kind === 'heal') {
+      this._cb2AddLog(`[소모품] ${item.name} — ${used.target.name} HP +${used.value}`, 'use');
+    } else if (used.kind === 'damage') {
+      this._cb2AddLog(`[소모품] ${item.name} — ${used.target.name}에게 ${used.value} 피해`, 'use');
+      if (used.ko) this._cb2AddLog(`${used.target.name} 쓰러짐.`, 'ko');
+    } else if (used.kind === 'other') {
       this._cb2AddLog(`[소모품] ${item.name} 사용.`, 'use');
     }
     this._renderCombat2();

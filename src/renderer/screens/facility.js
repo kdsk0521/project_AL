@@ -73,6 +73,10 @@ module.exports = function (App) {
           this.print(`    ${name} x${qty} (보유: ${have}) ${tag}`, 'dim');
         }
       }
+      if (cost.elixir) {
+        const tag = this.economy.hasElixir(cost.elixir.color) ? '[충족]' : '[부족]';
+        this.print(`    ${cost.elixir.color}화 엘릭서 x${cost.elixir.count} ${tag}`, 'dim');
+      }
     } else {
       this.print('  최대 레벨에 도달했습니다.', 'dim');
     }
@@ -168,7 +172,7 @@ module.exports = function (App) {
     this.printBlank();
     if (result.success) {
       this.print(result.message, 'success');
-      if (this.engine.state.tutorial) this.engine.state.tutorial.firstPlacement = true;
+      this.engine.markTutorial('firstPlacement');
       this._facilityList = this.economy.getAllFacilities();
     } else {
       this.print(result.reason, 'error');
