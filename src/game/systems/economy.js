@@ -61,6 +61,11 @@ class EconomySystem {
     };
   }
 
+  // 색이 맞는 엘릭서를 가지고 있나 (화면 표시용)
+  hasElixir(color) {
+    return !!this._findOwnedElixir(color);
+  }
+
   // 보유 인벤토리에서 색 일치 엘릭서 탐색 — 밀도 높은 것 우선 (잠정. 선택 UI는 화면 패스)
   _findOwnedElixir(color) {
     const inv = this.engine.state.inventory || {};
@@ -250,7 +255,7 @@ class EconomySystem {
         level: fac.level,
         description: this.getFacilityDescription(key, fac.level),
         assignedUnit: assignedUnit ? assignedUnit.name : null,
-        upgradeCost: fac.level < 3 ? this.getFacilityCost(key, fac.level + 1) : null
+        upgradeCost: fac.level < this.maxFacilityLevel() ? this.getFacilityCost(key, fac.level + 1) : null
       });
     }
     return result;

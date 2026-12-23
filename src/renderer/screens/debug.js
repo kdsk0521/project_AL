@@ -152,7 +152,7 @@ module.exports = function (App) {
       }
 
       case 'title':
-        this.engine.autoSave();
+        this.autoSave();
         this.print('자동 저장 후 타이틀로 돌아갑니다...', 'system');
         setTimeout(() => this.showMainMenu(), 500);
         break;

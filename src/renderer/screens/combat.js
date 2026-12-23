@@ -296,6 +296,12 @@ module.exports = function (App) {
       this.printBlank();
       this.updateStatus();
 
+      // 허브가 이 화면을 바로 덮으므로 허브 기록에도 남긴다
+      this._hubAddLog(wipeResult.message, 'warn');
+      if (wipeResult.lost && wipeResult.lost.length > 0) {
+        this._hubAddLog('잃어버린 재료: ' + wipeResult.lost.map(function (i) { return i.name + ' ×' + i.qty; }).join(', '), 'warn');
+      }
+
       // Check bankruptcy
       var bankCheck = this.economy.checkBankruptcy();
       if (bankCheck.bankrupt) {

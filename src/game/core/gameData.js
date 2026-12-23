@@ -6,15 +6,28 @@ class GameDataPart {
   // 표를 전부 읽어 engine.data 모양으로 돌려준다
   loadGameData() {
     const rawRecipes = require('../data/recipes.json');
+    const traits = this._need(this._loadTraitsFromCSV(), 'traits.csv');
+    const units = this._need(this._loadUnitsFromCSV(), 'units.csv');
+    this._nameAdultTraits(units, traits);
     return {
       materials: require('../data/materials.json'),
-      units: this._need(this._loadUnitsFromCSV(), 'units.csv'),
+      units,
       dungeonMap: this._flattenDungeon(require('../data/dungeonMap.json')), // {floors:{...}} → 평평한 배열
       recipes: [...(rawRecipes.basic || []), ...(rawRecipes.hidden || [])],
       processing: this._flattenProcessing(require('../data/processing.json')),
-      traits: this._need(this._loadTraitsFromCSV(), 'traits.csv'),
+      traits,
       traitSynthesis: this._need(this._loadSynthesisFromCSV(), 'traitSynthesis.csv')
     };
+  }
+
+  // units.csv에는 성인 특성의 id만 있다. 이름과 설명은 traits.csv에서 찾아 붙인다
+  _nameAdultTraits(units, traits) {
+    for (const { adultTrait } of units) {
+      if (!adultTrait) continue;
+      const trait = traits.find(t => t.id === adultTrait.id);
+      adultTrait.name = trait ? trait.name : '(이름 미정)';
+      adultTrait.description = (trait && trait.description) || '';
+    }
   }
 
   // 표가 비거나 깨졌으면 낡은 값으로 넘어가지 않고 바로 알린다

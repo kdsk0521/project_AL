@@ -18,6 +18,35 @@ class ProgressPart {
     if (this.state.tutorial) this.state.tutorial[step] = true;
   }
 
+  // 지금 상황에 맞는 전임자의 메모(안내 문구). 없으면 null
+  // 문구 속 메뉴 이름은 hub.js의 메뉴와 맞춘다
+  getTutorialHint() {
+    const s = this.state, t = s.tutorial;
+    if (!t) return null;
+
+    if (!t.firstExploration && s.dungeon.maxFloorReached === 0) {
+      return '전임자의 메모: "미궁에 들어가면 재료를 캘 수 있다. 2번 미궁 탐사를 시작해보자."';
+    }
+    if (!t.firstCrafting && s.dungeon.maxFloorReached >= 1 && Object.keys(s.inventory).length > 2) {
+      return '전임자의 메모: "가져온 재료로 뭔가 만들어보자. 3번 연성 공방에서 조합할 수 있다. 약초와 물을 합치면 회복 물약이 된다. 기초 중의 기초."';
+    }
+    if (!t.firstRecruitment && t.firstCrafting && s.ownedUnits.length <= 1) {
+      return '미궁 2층부터는 분기가 나뉜다. 만나는 유닛에게 대화를 시도해보자.';
+    }
+    if (!t.firstPlacement && s.ownedUnits.length >= 2 && s.ownedUnits.length > s.party.length) {
+      return '탐사에 안 데려갈 유닛은 도시 시설에 배치할 수 있다. (8번 도시 / 시설)';
+    }
+    if (s.milestones.firstBossDefeated && !s.milestones.compressorBuilt) {
+      return s.inventory['MAT_SPRING'] > 0
+        ? '보스에서 얻은 스프링으로 압축기를 만들 수 있다. 마법강철도 필요하다. (철광석→분쇄→철가루 + 마력석 = 마법강철)'
+        : null;
+    }
+    if (s.milestones.compressorBuilt && !t.firstDelivery && s.soulPower < 100) {
+      return '영혼력이 부족하다. 유닛을 전서에 납품하면 영혼력을 얻을 수 있다. (7번 유닛 명부 → 장비·치료·납품)';
+    }
+    return null;
+  }
+
   // 압축기 설치 — 제작한 아이템을 설비로 바꾼다. 이미 있으면 false
   installCompressor() {
     if (this.state.equipment.compressor) return false;
