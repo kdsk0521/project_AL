@@ -318,6 +318,38 @@ class UnitSystem {
     return results;
   }
 
+  // ===== 파티 편성 =====
+
+  isInParty(unit) {
+    return this.engine.state.party.includes(unit.instanceId);
+  }
+
+  joinParty(unit) {
+    this.engine.state.party.push(unit.instanceId);
+  }
+
+  leaveParty(unit) {
+    this.engine.state.party = this.engine.state.party.filter(id => id !== unit.instanceId);
+  }
+
+  // ===== 치료 =====
+
+  // 회복 아이템 1개 사용. 기절 중이면 깨우면서 회복한다.
+  healWithItem(unit, item) {
+    this.engine.removeMaterial(item.id, 1);
+    const amount = item.effect.value || 20;
+    const before = unit.hp;
+    const revived = unit.isKnockedOut;
+    if (revived) {
+      unit.isKnockedOut = false;
+      unit.recoveryDays = 0;
+      unit.hp = Math.min(unit.maxHp, Math.floor(unit.maxHp * 0.3) + amount);
+    } else {
+      unit.hp = Math.min(unit.maxHp, unit.hp + amount);
+    }
+    return { revived, before, hp: unit.hp };
+  }
+
   // ===== EXPERIENCE & TRAINING =====
 
   // Train a unit (전투 훈련)

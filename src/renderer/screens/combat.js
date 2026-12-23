@@ -169,28 +169,12 @@ module.exports = function (App) {
         return;
       }
       var selected = self._combatItems[idx - 1];
-      self.engine.removeMaterial(selected.id, 1);
-
-      if (selected.effect.type === 'heal') {
-        // Heal lowest HP ally
-        var allies = self.combat.battleState.allies.filter(function (u) { return !u.isKO; });
-        var target = allies.reduce(function (min, u) { return u.hp < min.hp ? u : min; }, allies[0]);
-        if (target) {
-          target.hp = Math.min(target.maxHp, target.hp + selected.effect.value);
-          self.print(target.name + '의 HP가 ' + selected.effect.value + ' 회복되었다!', 'heal');
-        }
-      } else if (selected.effect.type === 'damage') {
-        // Damage first alive enemy
-        var enemies = self.combat.battleState.enemies.filter(function (u) { return !u.isKO; });
-        if (enemies.length > 0) {
-          var target2 = enemies[0];
-          target2.hp = Math.max(0, target2.hp - selected.effect.value);
-          self.print(target2.name + '에게 ' + selected.effect.value + ' 데미지!', 'combat');
-          if (target2.hp <= 0) {
-            target2.isKO = true;
-            self.print(target2.name + '이(가) 쓰러졌다!', 'combat');
-          }
-        }
+      var used = self.combat.useItem(selected);
+      if (used.kind === 'heal') {
+        self.print(used.target.name + '의 HP가 ' + used.value + ' 회복되었다!', 'heal');
+      } else if (used.kind === 'damage') {
+        self.print(used.target.name + '에게 ' + used.value + ' 데미지!', 'combat');
+        if (used.ko) self.print(used.target.name + '이(가) 쓰러졌다!', 'combat');
       }
       self.updateStatus();
     };
@@ -267,18 +251,8 @@ module.exports = function (App) {
           this.printBlank();
           this.print('★ 보스 격파! (' + floor + '층)', 'lore');
 
-          if (floor === 5 && !this.engine.state.milestones.firstBossDefeated) {
-            this.engine.state.milestones.firstBossDefeated = true;
-          }
-          if (floor === 10 && !this.engine.state.milestones.floor10Cleared) {
-            this.engine.state.milestones.floor10Cleared = true;
-          }
-          if (floor === 15 && !this.engine.state.milestones.floor15Cleared) {
-            this.engine.state.milestones.floor15Cleared = true;
-          }
-
-          // Apply milestone rewards (party expansion etc.)
-          var rewards = this.engine.checkMilestones();
+          // 기록 + 마일스톤 보상 (파티 확장 등)
+          var rewards = this.engine.recordBossClear(floor);
           for (var ri = 0; ri < rewards.length; ri++) {
             this.print('  ★ ' + rewards[ri], 'success');
           }
@@ -292,9 +266,7 @@ module.exports = function (App) {
       var p = this.engine.state.player;
       this.print('연금술사 부상: HP -' + results.playerInjury + ' (잔여 HP: ' + p.hp + '/' + p.maxHp + ')', 'error');
       if (p.hp <= 0) {
-        p.hp = 0;
-        p.recoveryDays = 3;
-        this.print('심각한 부상! 3일간 탐사 불가.', 'error');
+        this.print('심각한 부상! ' + p.recoveryDays + '일간 탐사 불가.', 'error');
       }
     }
 

@@ -424,6 +424,9 @@ class CombatSystem {
       const injury = Math.floor(this.engine.state.player.maxHp * 0.2);
       this.engine.state.player.hp = Math.max(0, this.engine.state.player.hp - injury);
       results.playerInjury = injury;
+      if (this.engine.state.player.hp <= 0) {
+        this.engine.state.player.recoveryDays = this.engine.balance.num('economy.csv', 'recovery', 'player_injury_recovery_days');
+      }
     }
 
     return results;
@@ -475,6 +478,28 @@ class CombatSystem {
     }
 
     return drops;
+  }
+
+  // 전투 중 아이템 사용 → { kind, target, value, ko }
+  // 회복 = 체력이 가장 낮은 아군, 피해 = 맨 앞의 적
+  useItem(item) {
+    this.engine.removeMaterial(item.id, 1);
+    const { type, value } = item.effect;
+    if (type === 'heal') {
+      const allies = this.battleState.allies.filter(u => !u.isKO);
+      const target = allies.reduce((min, u) => u.hp < min.hp ? u : min, allies[0]);
+      if (!target) return { kind: 'none' };
+      target.hp = Math.min(target.maxHp, target.hp + value);
+      return { kind: 'heal', target, value };
+    }
+    if (type === 'damage') {
+      const target = this.battleState.enemies.find(u => !u.isKO);
+      if (!target) return { kind: 'none' };
+      target.hp = Math.max(0, target.hp - value);
+      if (target.hp <= 0) target.isKO = true;
+      return { kind: 'damage', target, value, ko: target.isKO };
+    }
+    return { kind: 'other' };
   }
 
   // Flee attempt

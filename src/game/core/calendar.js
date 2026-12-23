@@ -155,6 +155,13 @@ class CalendarPart {
     ];
   }
 
+  // 월말 가공소 결과를 꺼낸다 (한 번 보여주면 비운다)
+  takeWorkshopResults() {
+    const results = this.state._workshopResults;
+    if (results && results.length) this.state._workshopResults = null;
+    return results || [];
+  }
+
   getDayReport() {
     return { day: this.state.day, month: this.state.month };
   }

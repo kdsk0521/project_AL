@@ -8,6 +8,7 @@ module.exports = {
   crafting: require('./crafting'),     // 가공·조합
   unit: require('./unit'),             // 유닛 육성·합체·납품
   economy: require('./economy'),       // 시설·경제
+  tool: require('./tool'),             // 도구 부품
   training: require('./training'),     // 조교
   extraction: require('./extraction')  // 삼원질 추출
 };

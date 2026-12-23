@@ -13,6 +13,27 @@ class ProgressPart {
       reached: built === vals.length && enhSteps === vals.length * 4 };
   }
 
+  // 튜토리얼 단계 완료 표시
+  markTutorial(step) {
+    if (this.state.tutorial) this.state.tutorial[step] = true;
+  }
+
+  // 압축기 설치 — 제작한 아이템을 설비로 바꾼다. 이미 있으면 false
+  installCompressor() {
+    if (this.state.equipment.compressor) return false;
+    this.removeMaterial('ITEM_COMPRESSOR', 1);
+    this.state.equipment.compressor = true;
+    this.state.milestones.compressorBuilt = true;
+    return true;
+  }
+
+  // 보스 격파 기록 → 새로 열린 보상 문구 목록
+  recordBossClear(floor) {
+    const flag = { 5: 'firstBossDefeated', 10: 'floor10Cleared', 15: 'floor15Cleared' }[floor];
+    if (flag) this.state.milestones[flag] = true;
+    return this.checkMilestones();
+  }
+
   // Check and apply milestone rewards (call after boss defeat, crafting, etc.)
   checkMilestones() {
     const s = this.state;

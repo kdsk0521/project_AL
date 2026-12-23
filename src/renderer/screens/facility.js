@@ -168,7 +168,7 @@ module.exports = function (App) {
     this.printBlank();
     if (result.success) {
       this.print(result.message, 'success');
-      if (this.engine.state.tutorial) this.engine.state.tutorial.firstPlacement = true;
+      this.engine.markTutorial('firstPlacement');
       this._facilityList = this.economy.getAllFacilities();
     } else {
       this.print(result.reason, 'error');

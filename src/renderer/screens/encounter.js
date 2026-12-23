@@ -68,7 +68,7 @@ module.exports = function (App) {
     if (result.success) {
       // Recruit!
       var instance = this.dungeon.recruitUnit(enc.unitDef);
-      if (this.engine.state.tutorial) this.engine.state.tutorial.firstRecruitment = true;
+      this.engine.markTutorial('firstRecruitment');
       this.print(enc.unitDef.name + '이(가) 동료가 되었다!', 'success');
       this.print('  인: ' + instance.sigilName + ' | Lv.' + instance.level + ' | ' + instance.category, 'unit');
       this.printBlank();
@@ -180,7 +180,7 @@ module.exports = function (App) {
 
     if (n === 1) {
       // 파티 편입
-      this.engine.state.party.push(instance.instanceId);
+      this.unit.joinParty(instance);
       this.print(instance.name + '이(가) 파티에 합류했다!', 'success');
     } else {
       this.print(instance.name + '은(는) 공방으로 보내졌다.', 'dim');

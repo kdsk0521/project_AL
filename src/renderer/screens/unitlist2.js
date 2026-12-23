@@ -151,12 +151,12 @@ module.exports = function (App) {
         if (!u) return;
         const s = this.engine.state;
         if (s.party.includes(u.instanceId)) {
-          s.party = s.party.filter(id => id !== u.instanceId);
+          this.unit.leaveParty(u);
         } else {
           if (u.assignedFacility) { this._renderRosterDetail('시설 배치 중 — 시설에서 해제 후 편성 가능.'); return; }
           if (u.isKnockedOut) { this._renderRosterDetail('기절 상태는 편성할 수 없다.'); return; }
           if (s.party.length >= s.maxPartySize - 1) { this._renderRosterDetail(`파티가 가득 찼다. (최대 ${s.maxPartySize - 1}유닛 + 연금술사)`); return; }
-          s.party.push(u.instanceId);
+          this.unit.joinParty(u);
         }
         this._renderRoster();
         break;

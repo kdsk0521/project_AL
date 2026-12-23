@@ -137,6 +137,7 @@ unit_socialize,1
 daily_player_heal_ratio,0.3
 rest_node_heal_ratio,0.3
 ko_recovery_days,3
+player_injury_recovery_days,3
 
 ; === 엘릭서 (v4.8 — 잠정. 밀도 효과는 아직 게임에 연결되지 않음) ===
 [elixir_constants]

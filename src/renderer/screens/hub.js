@@ -207,10 +207,9 @@ module.exports = function (App) {
       const report = eng.getMonthReport();
       if (report.maintenanceCost > 0) this._hubAddLog(`유지비 지출: 영혼력 -${report.maintenanceCost}`, 'warn');
       this._hubAddLog('시설 생산이 완료되었다.');
-      const wr = s._workshopResults;
-      if (wr && wr.length) {
+      const wr = eng.takeWorkshopResults();
+      if (wr.length) {
         this._hubAddLog(`가공소 자동 가공 ${wr.length}건.`);
-        s._workshopResults = null;
       }
       this._hubAddLog(`이번 달 활성 印: ${(s.activeSignals || []).map(n => eng.getSigilName(n)).join(' · ')}`, 'tag');
       const bankCheck = this.economy.checkBankruptcy();

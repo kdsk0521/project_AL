@@ -234,7 +234,7 @@ module.exports = function (App) {
     }
 
     this.print('결과: ' + result.result.name, 'success');
-    if (this.engine.state.tutorial) this.engine.state.tutorial.firstCrafting = true;
+    this.engine.markTutorial('firstCrafting');
     this._printTagSummary(result.result);
     if (result.result.effect && result.result.effect.desc) {
       this.print('  효과: ' + result.result.effect.desc, 'dim');
@@ -244,10 +244,7 @@ module.exports = function (App) {
     }
 
     // Special: 압축기 제작 시 자동 설비 설치
-    if (result.result.id === 'ITEM_COMPRESSOR' && !this.engine.state.equipment.compressor) {
-      this.engine.removeMaterial('ITEM_COMPRESSOR', 1);
-      this.engine.state.equipment.compressor = true;
-      this.engine.state.milestones.compressorBuilt = true;
+    if (result.result.id === 'ITEM_COMPRESSOR' && this.engine.installCompressor()) {
       this.printBlank();
       this.print('★ 압축기가 공방에 설치되었다!', 'success');
       this.print('  새로운 가공 경로 개방: 압축 (위 주입 + 동 해방)', 'lore');
@@ -341,10 +338,7 @@ module.exports = function (App) {
     }
 
     // 압축기 자동 설치
-    if (result.result.id === 'ITEM_COMPRESSOR' && !this.engine.state.equipment.compressor) {
-      this.engine.removeMaterial('ITEM_COMPRESSOR', 1);
-      this.engine.state.equipment.compressor = true;
-      this.engine.state.milestones.compressorBuilt = true;
+    if (result.result.id === 'ITEM_COMPRESSOR' && this.engine.installCompressor()) {
       this.printBlank();
       this.print('★ 압축기가 공방에 설치되었다!', 'success');
     }

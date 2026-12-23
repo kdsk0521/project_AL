@@ -249,15 +249,14 @@ module.exports = function (App) {
       }
       this.print('시설 생산이 완료되었다.', 'system');
 
-      var workshopResults = this.engine.state._workshopResults;
-      if (workshopResults && workshopResults.length > 0) {
+      var workshopResults = this.engine.takeWorkshopResults();
+      if (workshopResults.length > 0) {
         this.print('가공소 자동 가공 (' + workshopResults.length + '건):', 'success');
         for (var _i = 0; _i < workshopResults.length; _i++) {
           var r = workshopResults[_i];
           var equipName = { furnace: '가마', crusher: '분쇄', compressor: '압축' }[r.equipment] || r.equipment;
           this.print('  ' + r.from + ' →[' + equipName + ']→ ' + r.to, 'dim');
         }
-        this.engine.state._workshopResults = null;
       }
 
       this.print('이번 달 활성 인: ' + monthReport.activeSignals.join(', '), 'lore');
