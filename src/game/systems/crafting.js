@@ -226,7 +226,10 @@ class CraftingSystem {
         return { success: true, result: caput, type: 'collapse', contradictions };
       }
       // Unknown result
-      const unknownId = `UNK_${Date.now()}`;
+      // 같은 순간에 둘이 생겨도 id가 겹치지 않게 한다
+      let stamp = Date.now();
+      while (this.engine.data.materials.some(m => m.id === `UNK_${stamp}`)) stamp++;
+      const unknownId = `UNK_${stamp}`;
       const unknownResult = {
         id: unknownId,
         name: '미지의 결과물',
