@@ -242,11 +242,9 @@ module.exports = function (App) {
         break;
       }
       case '2': {
-        if (!this.canActNow()) { this.print(this.NO_AP_TEXT, 'error'); return; }
         const result = this.unit.socialize(this._trainingUnit.instanceId);
         this.printBlank();
         if (!result.success) { this.print(result.reason, 'error'); return; }
-        this.payAct('조교 공방');
         this.print(result.message, 'success');
         if (result.unlocked) this.print(`  새로운 특성 해금: ${result.unlocked.traitName}!`, 'lore');
         if (result.leveled) this.print(`  ★ 레벨 업! → Lv.${result.leveled.newLevel}`, 'success');
