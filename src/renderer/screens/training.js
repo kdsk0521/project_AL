@@ -228,9 +228,11 @@ module.exports = function (App) {
   App.prototype.handleTrainingMenu = function (cmd) {
     switch (cmd) {
       case '1': {
+        if (!this.canActNow()) { this.print(this.NO_AP_TEXT, 'error'); return; }
         const result = this.unit.trainUnit(this._trainingUnit.instanceId);
         this.printBlank();
         if (!result.success) { this.print(result.reason, 'error'); return; }
+        this.payAct('조교 공방');
         this.print(result.message, 'success');
         if (result.unlocked) this.print(`  새로운 특성 해금: ${result.unlocked.traitName}!`, 'lore');
         if (result.leveled) this.print(`  ★ 레벨 업! → Lv.${result.leveled.newLevel}`, 'success');
@@ -240,9 +242,11 @@ module.exports = function (App) {
         break;
       }
       case '2': {
+        if (!this.canActNow()) { this.print(this.NO_AP_TEXT, 'error'); return; }
         const result = this.unit.socialize(this._trainingUnit.instanceId);
         this.printBlank();
         if (!result.success) { this.print(result.reason, 'error'); return; }
+        this.payAct('조교 공방');
         this.print(result.message, 'success');
         if (result.unlocked) this.print(`  새로운 특성 해금: ${result.unlocked.traitName}!`, 'lore');
         if (result.leveled) this.print(`  ★ 레벨 업! → Lv.${result.leveled.newLevel}`, 'success');
@@ -360,6 +364,11 @@ module.exports = function (App) {
       return;
     }
 
+    if (!this.canActNow()) {
+      this._renderTrainingDashboard(unit, this.NO_AP_TEXT);
+      return;
+    }
+
     if (!this.engine.useStamina(1)) {
       this._renderTrainingDashboard(unit, '⚠ 스태미나가 부족합니다!');
       return;
@@ -367,6 +376,7 @@ module.exports = function (App) {
 
     // Execute (ERA식: actionId만 전달)
     const result = this.training.execute(unit, actionId, hasTool);
+    this.payAct('조교 공방');
 
     // 결과 메시지 조립 (줄바꿈 형식 — 대사창 가변 높이 활용)
     const lines = [];

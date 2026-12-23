@@ -2,7 +2,7 @@
 
 // ============================================================
 //  v2 메인 행동 허브 (ui_mockup_main) — town 허브 대체
-//  메인 행동(1~6) = AP 1 소비 / 상시(7~9,i,t,s,h) = 무료 / 0 = 하루 넘기기
+//  메인 행동(1~6) = 실제로 하면 AP 1 소비 / 상시(7~9,i,t,s,h) = 무료 / 0 = 하루 넘기기
 // ============================================================
 module.exports = function (App) {
 
@@ -15,6 +15,7 @@ module.exports = function (App) {
   App.prototype.showMainHub = function () {
     const eng = this.engine;
     eng.ensureV2State();
+    this._visitPaid = false; // 허브에 돌아오면 다음 행동은 새로 1을 쓴다
     this.autoSave();
     const s = eng.state;
     if (!this._hubLog) {
@@ -118,7 +119,7 @@ module.exports = function (App) {
         </div>
       </div>
       <div class="v2-log" id="hub-log">${this._hubLog.map(l => `<div class="l ${l.cls}">${l.text}</div>`).join('')}</div>
-      <div class="v2-hint">메인 행동(1~6) = 행동 1 소비 · 상시(7~9, i/t/s/h) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
+      <div class="v2-hint">메인 행동(1~6) = 실제로 하면 행동 1 소비, 둘러보기는 무료 · 상시(7~9, i/t/s/h) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
 
     const el = this.openPanel('hub', html);
     el.querySelectorAll('.v2-act').forEach(a => {
@@ -132,22 +133,37 @@ module.exports = function (App) {
     this.updateStatus();
   };
 
-  App.prototype._hubSpend = function () {
-    if (!this.engine.canAct()) {
-      this._hubAddLog('오늘의 행동을 모두 썼다. 하루를 넘겨야 한다.', 'tag');
-      this.showMainHub();
-      return false;
-    }
+  // ── 행동(AP) 차감 ──
+  // 메뉴를 여는 것은 무료. 허브를 나가 처음으로 실제 행동에 성공했을 때 1을 쓰고,
+  // 허브로 돌아올 때까지 같은 방문 안에서는 더 쓰지 않는다.
+  // 행동을 실행하는 화면은 실행 전에 canActNow(), 성공한 뒤에 payAct()를 부른다.
+
+  App.prototype.NO_AP_TEXT = '오늘의 행동을 모두 썼다. 하루를 넘겨야 한다.';
+
+  App.prototype.canActNow = function () {
+    return this._visitPaid || this.engine.canAct();
+  };
+
+  App.prototype.payAct = function (label) {
+    if (this._visitPaid) return;
     this.engine.spendAction();
-    return true;
+    this._visitPaid = true;
+    this._hubAddLog(`▶ ${label} — 행동 1 소비.`);
+  };
+
+  // 남은 행동이 없으면 메인 행동 메뉴는 열지 않는다
+  App.prototype._hubCheckAp = function () {
+    if (this.engine.canAct()) return true;
+    this._hubAddLog(this.NO_AP_TEXT, 'tag');
+    this.showMainHub();
+    return false;
   };
 
   App.prototype.handleHub = function (cmd) {
     const eng = this.engine;
     switch (cmd) {
       case '1': { // 조교 공방
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 조교 공방 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showTrainingFacility();
         break;
@@ -155,34 +171,29 @@ module.exports = function (App) {
       case '2': { // 미궁 탐사
         const check = eng.canExplore();
         if (!check.ok) { this._hubAddLog(check.reason, 'warn'); this.showMainHub(); return; }
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 미궁 탐사 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showDungeonPrep();
         break;
       }
       case '3': { // 연성 공방
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 연성 공방 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showCrafting();
         break;
       }
       case '4': { // 연성진 (합체/추출)
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 연성진 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.showFusion2();
         break;
       }
       case '5': { // 유닛 거처
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 유닛 거처 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.showResidence();
         break;
       }
       case '6': { // 광장 (전서)
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 광장 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showCompendium();
         break;
@@ -272,7 +283,8 @@ module.exports = function (App) {
     el.querySelectorAll('.v2-u').forEach(row => {
       row.addEventListener('click', () => {
         const u = units[+row.dataset.i];
-        const r = this.unit.socialize(u.instanceId);
+        const r = this.canActNow() ? this.unit.socialize(u.instanceId) : { success: false, reason: this.NO_AP_TEXT };
+        if (r.success) this.payAct('유닛 거처');
         const line = document.createElement('div');
         line.style.cssText = 'font-size:13px;padding:3px 0;color:' + (r.success ? '#9a9' : '#e0a060');
         line.textContent = r.success ? `${u.name} — ${r.message}` : r.reason;
