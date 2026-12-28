@@ -12,14 +12,14 @@
 | 변용 헬퍼 | engine.js | `getVariationRoutes()/getVariationTrait()/getSigilName()` |
 | 시그니처 부여 | systems/training.js | 변용 도 도달 시 variationRoutes 트레잇을 unit.traits에 실제 부여 (기존: 도만 상승) |
 | 삼원질 추출 | **systems/extraction.js (신규)** | 도1+ 자격 · 공통 대가(변용 리셋+시그니처 회수+영혼력 1,200) · 體神魂 종류별 대가(염=감도/수은=역가·경험-25%/유황=트레잇 1칸) · 보존=호감도·印 |
-| 합체 삼원질 | systems/unit.js | `executeFusion(a,b,{prima})` — 염=직접슬롯+1(소재 印7과 통합), 수은=분열 모순쌍 통합 강제(resolution 플래그), 유황=잠재 인하 2배(상한 90%) · 합체 비용 `50×(LvA+LvB)` 신설 |
+| 합체 삼원질 | systems/unit.js | `executeFusion(a,b,{prima})` — 염=직접슬롯+1(소재 印7과 통합), 수은=분열 모순쌍 통합 강제(resolution 플래그), 유황=잠재 인하 2배(상한 90%) · 합체 비용 신설 (현행 `0.4×(바닥A+바닥B)`) |
 
 ## UI 변경 (v2 패널 레이어)
 
 - `index.html` — `#panel-screen` 전면 패널 + `#v2-tip` 툴팁 + 조교 대시보드에 침염/변용/쾌감 컨테이너
 - `styles.css` — v2 스타일 전부 `#panel-screen` 스코프로 추가 (기존 v1 무손상)
 - `screens/panels.js` (신규) — openPanel/closePanel/setPanelKeys/traitChip/bindPanelTips 공통 인프라
-- `screens/hub.js` (신규) — **메인 행동 허브** (town 허브 대체: `showTownMenu` 오버라이드). 메인 행동 1~6=AP 1, 상시 7~9·i/t/s 무료, 0=하루 넘기기(월말 정산 포함). 거처 방문(교류) 간이 패널 포함
+- `screens/hub.js` (신규) — **메인 행동 허브** (town 허브 대체: `showTownMenu` 오버라이드). 메인 행동 1~6=AP 1, 상시 7~9·i/t/s 무료, 0=하루 넘기기(월말 정산 포함). 거처 방문(교류, 현재는 무료) 간이 패널 포함
 - `screens/unitlist2.js` (신규) — 유닛 명부: 정렬/필터, 글로벌5·침염·변용 사다리·감도·트레잇 툴팁, [Enter]조교/[B]편성/[F]합체
 - `screens/extraction2.js` (신규) — 삼원질 추출: 體神魂 카드 + 희생 미리보기 + 유황 트레잇 선택
 - `screens/fusion2.js` (신규) — 합체: 印 등식, 계승 3경로 미리보기(근사), 모순쌍 검출(수은 통합 표시), 비축 주입 바이얼
@@ -28,7 +28,7 @@
 
 ## 잠정 수치 (밸런싱 패스 대상)
 
-- AP 3/일 · 추출 영혼력 1,200 · 합체 비용 50×(LvA+LvB)
+- AP 3/일 · 추출 영혼력 1,200 · 합체 비용 0.4×(바닥A+바닥B)
 - 염 추출: 감도 60+ 부위 ×0.4, 나머지 -12 / 수은: 역가 -1Lv + 경험치 -25% / 유황: 선택 1칸
 - 절정 임계 표시 100+내성×20 (v1 조교 쾌감 피드 ×5 보정 유지)
 

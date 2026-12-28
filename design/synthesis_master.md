@@ -1,5 +1,7 @@
 # 트레잇 합성 마스터 문서
 
+> ⚠ **이력 문서 (2026-12-29 표시)** — 현행 레시피 정본은 `src/game/balance/traitSynthesis.csv`(247개, 2026-07-17 재생성)이고 소스는 synthesis_chains.csv + cross_staging.csv. 아래 재료·티어는 현행과 다를 수 있다(예: 임계폭발 T4 → T3).
+
 > 최종 정리일: 2026-04-05
 > 같은 카테고리 합성 30개 (기존 traitSynthesis.json)
 > 교차 카테고리 합성 115개 (브레인스토밍→시스템 조정→티어다운)
@@ -310,7 +312,8 @@
 | cross_synthesis_merge.md | 아카이브 | 겹침 7건 병합 → 117개 |
 | cross_synthesis_system_friendly.md | 아카이브 | 시스템 호환성 조정 → 115개 |
 | cross_synthesis_tier_down.md | 아카이브 | 티어다운 분석 |
-| **synthesis_master.md** | **현행** | **본 문서. 모든 합성 레시피 최종본** |
+| synthesis_master.md | 이력 | 본 문서. 2026-04-05 기준 레시피 정리본 |
+| **src/game/balance/traitSynthesis.csv** | **현행** | **모든 합성 레시피 정본 (247개)** |
 
 ---
 
