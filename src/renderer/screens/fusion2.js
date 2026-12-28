@@ -200,8 +200,10 @@ module.exports = function (App) {
     const go = box.querySelector('#f2-go');
     if (go && canPay) {
       go.addEventListener('click', () => {
+        if (!this.canActNow()) { this._renderFusion2Result(this.NO_AP_TEXT); return; }
         const r = this.unit.executeFusion(A.instanceId, B.instanceId, { prima: this._fusion2Inject });
         if (!r.success) { this._renderFusion2Result(r.reason); return; }
+        this.payAct('연성진');
         this._fusion2A = this._fusion2B = null;
         this._fusion2Inject = null;
         this._hubAddLog(`◆ 합체 — ${r.consumed.join(' + ')} → ${r.result.name}${r.isAccident ? ' (합체 사고!)' : ''} (영혼력 -${r.cost})`, 'tag');

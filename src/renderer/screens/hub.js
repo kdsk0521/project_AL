@@ -2,7 +2,7 @@
 
 // ============================================================
 //  v2 메인 행동 허브 (ui_mockup_main) — town 허브 대체
-//  메인 행동(1~6) = AP 1 소비 / 상시(7~9,i,t,s,h) = 무료 / 0 = 하루 넘기기
+//  메인 행동(1~6) = 실제로 하면 AP 1 소비 / 상시(7~9,i,t,s,h) = 무료 / 0 = 하루 넘기기
 // ============================================================
 module.exports = function (App) {
 
@@ -15,6 +15,7 @@ module.exports = function (App) {
   App.prototype.showMainHub = function () {
     const eng = this.engine;
     eng.ensureV2State();
+    this._visitPaid = false; // 허브에 돌아오면 다음 행동은 새로 1을 쓴다
     this.autoSave();
     const s = eng.state;
     if (!this._hubLog) {
@@ -58,7 +59,7 @@ module.exports = function (App) {
       { key: '2', nm: '미궁 탐사', desc: '파티 출격 · 채집/전투' },
       { key: '3', nm: '연성 공방', desc: '가공 · 조합' },
       { key: '4', nm: '연성진 (합체/추출)', desc: '印 합성 · 삼원질' },
-      { key: '5', nm: '유닛 거처 방문', desc: '교류 · 호감도' },
+      { key: '5', nm: '유닛 거처 방문', desc: '교류 · 호감도', free: true },
       { key: '6', nm: '광장 (전서)', desc: '유닛 구매' },
     ];
     const freeActs = [
@@ -86,9 +87,9 @@ module.exports = function (App) {
         <div class="v2-menu">
           <h4 style="margin-left:16px">오늘의 행동 <span style="color:#445">(하루 ${s.apMax}회)</span></h4>
           ${mainActs.map(a => `
-            <div class="v2-act ${noAp ? 'disabled' : ''}" data-cmd="${a.key}">
+            <div class="v2-act ${noAp && !a.free ? 'disabled' : ''}" data-cmd="${a.key}">
               <span class="num">${a.key}.</span><span class="nm">${a.nm}</span>
-              <span class="cost">행동 1</span><span class="desc">${a.desc}</span>
+              <span class="cost">${a.free ? '무료' : '행동 1'}</span><span class="desc">${a.desc}</span>
             </div>`).join('')}
           <h4 style="margin-left:16px">상시 (행동 소비 없음)</h4>
           ${freeActs.map(a => `
@@ -118,7 +119,7 @@ module.exports = function (App) {
         </div>
       </div>
       <div class="v2-log" id="hub-log">${this._hubLog.map(l => `<div class="l ${l.cls}">${l.text}</div>`).join('')}</div>
-      <div class="v2-hint">메인 행동(1~6) = 행동 1 소비 · 상시(7~9, i/t/s/h) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
+      <div class="v2-hint">메인 행동(1~6) = 실제로 하면 행동 1 소비, 둘러보기·교류는 무료 · 상시(7~9, i/t/s/h) = 무료 · 0 = 하루 넘기기 · 숫자 키 입력 가능</div>`;
 
     const el = this.openPanel('hub', html);
     el.querySelectorAll('.v2-act').forEach(a => {
@@ -132,22 +133,37 @@ module.exports = function (App) {
     this.updateStatus();
   };
 
-  App.prototype._hubSpend = function () {
-    if (!this.engine.canAct()) {
-      this._hubAddLog('오늘의 행동을 모두 썼다. 하루를 넘겨야 한다.', 'tag');
-      this.showMainHub();
-      return false;
-    }
+  // ── 행동(AP) 차감 ──
+  // 메뉴를 여는 것과 교류(대화)는 무료. 허브를 나가 처음으로 실제 행동에 성공했을 때 1을 쓰고,
+  // 허브로 돌아올 때까지 같은 방문 안에서는 더 쓰지 않는다.
+  // 행동을 실행하는 화면은 실행 전에 canActNow(), 성공한 뒤에 payAct()를 부른다.
+
+  App.prototype.NO_AP_TEXT = '오늘의 행동을 모두 썼다. 하루를 넘겨야 한다.';
+
+  App.prototype.canActNow = function () {
+    return this._visitPaid || this.engine.canAct();
+  };
+
+  App.prototype.payAct = function (label) {
+    if (this._visitPaid) return;
     this.engine.spendAction();
-    return true;
+    this._visitPaid = true;
+    this._hubAddLog(`▶ ${label} — 행동 1 소비.`);
+  };
+
+  // 남은 행동이 없으면 메인 행동 메뉴는 열지 않는다
+  App.prototype._hubCheckAp = function () {
+    if (this.engine.canAct()) return true;
+    this._hubAddLog(this.NO_AP_TEXT, 'tag');
+    this.showMainHub();
+    return false;
   };
 
   App.prototype.handleHub = function (cmd) {
     const eng = this.engine;
     switch (cmd) {
       case '1': { // 조교 공방
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 조교 공방 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showTrainingFacility();
         break;
@@ -155,34 +171,25 @@ module.exports = function (App) {
       case '2': { // 미궁 탐사
         const check = eng.canExplore();
         if (!check.ok) { this._hubAddLog(check.reason, 'warn'); this.showMainHub(); return; }
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 미궁 탐사 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showDungeonPrep();
         break;
       }
       case '3': { // 연성 공방
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 연성 공방 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showCrafting();
         break;
       }
       case '4': { // 연성진 (합체/추출)
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 연성진 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.showFusion2();
         break;
       }
-      case '5': { // 유닛 거처
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 유닛 거처 — 행동 1 소비.');
-        this.showResidence();
-        break;
-      }
+      case '5': this.showResidence(); break; // 유닛 거처 — 교류는 행동을 쓰지 않는다
       case '6': { // 광장 (전서)
-        if (!this._hubSpend()) return;
-        this._hubAddLog('▶ 광장 — 행동 1 소비.');
+        if (!this._hubCheckAp()) return;
         this.closePanel();
         this.showCompendium();
         break;

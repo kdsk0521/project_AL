@@ -142,8 +142,10 @@ module.exports = function (App) {
     const go = box.querySelector('#ext-go');
     if (go && ready) {
       go.addEventListener('click', () => {
+        if (!this.canActNow()) { this._renderExtPanel(this.NO_AP_TEXT); return; }
         const r = this.extraction.execute(u.instanceId, kind, { traitId: this._extTrait });
         if (!r.success) { this._renderExtPanel(r.reason); return; }
+        this.payAct('연성진');
         this._hubAddLog(`◆ 삼원질 추출 — ${u.name}에서 ${kind} ×1 정련. (${r.detail.route} 변용 리셋)`, 'tag');
         this._extSel = null;
         this._extKind = null;
