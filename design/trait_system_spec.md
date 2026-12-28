@@ -86,7 +86,7 @@
 - **포맷 = CSV** → loader.js → data/*.json. 섹션별 헤더, 콤마 분리(필드 내 콤마 금지).
 - **effects**: `domain|target|op|value[|when:cond]`, 항목 `;` 구분.
 - **bridges**(자동전투): `override|stat|weight|target|special`.
-- **파일**: traits(264) · traitSynthesis · variationRoutes(16) · contradictionPairs(16) · partSignatures(7).
+- **파일**: traits(614) · traitSynthesis(247) · variationRoutes(16) · contradictionPairs(31) · partSignatures(7).
 - 엔진 = op/target/bridge **어휘 아는 파서/리졸버 하나**. 콘텐츠=JSON 행. 새 효과종류만 어휘 확장.
 
 ---
