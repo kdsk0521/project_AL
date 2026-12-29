@@ -177,8 +177,10 @@ class NewGamePart {
       // Dungeon progress
       dungeon: {
         maxFloorReached: 0,
+        startFloors: [1],     // 탐사를 시작할 수 있는 층. 보스를 잡으면 그다음 층이 열린다
         currentFloor: null,
         currentNode: null,
+        previousNode: null,   // 바로 전에 있던 노드 (보스에게서 도망치면 여기로 물러난다)
         inDungeon: false,
         collectedThisRun: [], // materials collected
         bossesDefeated: [],   // boss IDs defeated

@@ -10,6 +10,9 @@ class DungeonSystem {
   // Enter dungeon
   enterDungeon(targetFloor = 1) {
     const state = this.engine.state;
+    if (!this.engine.getStartFloors().some(s => s.floor === targetFloor && s.open)) {
+      return { success: false, reason: `${targetFloor}층부터는 아직 시작할 수 없습니다.` };
+    }
     const cost = key => this.engine.balance.num('economy.csv', 'stamina_costs', key);
     const staminaCost = cost('dungeon_enter_base') + Math.floor(targetFloor / 3) * cost('dungeon_enter_per_3floors');
 
@@ -30,6 +33,7 @@ class DungeonSystem {
     }
 
     state.dungeon.currentNode = entrance.id;
+    state.dungeon.previousNode = null;
 
     return {
       success: true,
@@ -77,6 +81,7 @@ class DungeonSystem {
       }
     }
 
+    this.engine.state.dungeon.previousNode = current.id;
     this.engine.state.dungeon.currentNode = targetNodeId;
     const node = this.getCurrentNode();
 
@@ -114,6 +119,17 @@ class DungeonSystem {
     }
 
     return result;
+  }
+
+  // 보스에게서 도망치면 바로 전 노드로 물러난다. 보스를 잡지 않고는 지나갈 수 없다
+  // 물러났으면 true
+  stepBackFromBoss() {
+    const d = this.engine.state.dungeon;
+    const node = this.getCurrentNode();
+    if (!node || node.type !== 'boss' || !d.previousNode) return false;
+    d.currentNode = d.previousNode;
+    d.previousNode = null;
+    return true;
   }
 
   // Generate encounter for combat node

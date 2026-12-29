@@ -106,6 +106,7 @@ module.exports = function (App) {
       case 'floor': {
         const floorNum = parseInt(arg1) || 15;
         this.engine.state.dungeon.maxFloorReached = floorNum;
+        this.engine.openStartFloorsUpTo(floorNum);
         this.print('최대 도달 층수 → ' + floorNum, 'success');
         break;
       }
@@ -147,6 +148,7 @@ module.exports = function (App) {
         }
         this.engine.state.maxPartySize = 5;
         this.engine.state.dungeon.maxFloorReached = 15;
+        this.engine.openStartFloorsUpTo(15);
         this.print('★ GOD MODE ★ 영혼력+9999, 재료 99개, 전회복, 파티5인, 15층 해금', 'success');
         break;
       }

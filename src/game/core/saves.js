@@ -44,6 +44,13 @@ class SavesPart {
   // 예전 저장 파일을 지금 규칙에 맞춘다
   upgradeOldSave() {
     this.refreshPartTiers();
+    // 시작 층 해금이 생기기 전의 저장: 이미 지나간 만큼 열어 준다
+    if (!this.state.dungeon.startFloors) {
+      this.state.dungeon.startFloors = [1];
+      this.openStartFloorsUpTo(this.state.dungeon.maxFloorReached);
+      if (this.state.milestones.firstBossDefeated) this.openStartFloor(6);
+      if (this.state.milestones.floor10Cleared) this.openStartFloor(11);
+    }
     for (const unit of this.state.ownedUnits) {
       // 기초 무기·방어구에 수치가 생기기 전에 입힌 장비는 한 번만 더해 준다
       if (!this.state.basicGearCounted) {

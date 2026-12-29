@@ -312,6 +312,7 @@ module.exports = function (App) {
       this.showTownMenu();
     } else {
       // Won or fled — return to dungeon
+      if (bs && bs.result === 'flee') this.dungeon.stepBackFromBoss();
       this.showDungeonNode();
     }
   };

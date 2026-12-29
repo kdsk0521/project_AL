@@ -24,38 +24,41 @@ module.exports = function (App) {
     }
     this.printBlank();
 
-    // Floor selection
+    // 시작 층 고르기 — 1층이 기본, 보스를 잡으면 그다음 층부터도 시작할 수 있다
     var maxFloor = this.engine.state.dungeon.maxFloorReached;
-    var maxAvailable = Math.min(15, maxFloor + 1);
+    var startFloors = this.engine.getStartFloors();
     this.print('스태미나: ' + this.engine.state.stamina + '/' + this.engine.state.maxStamina, 'system');
     this.printBlank();
 
-    // ASCII dungeon map
+    // 지금까지 내려간 층의 구조도 (한 층 아래까지 보인다)
     this.print('── 미궁 구조도 ──', 'lore');
     var bossFloors = [5, 10, 15];
     var zones = { 1:'석굴',2:'석굴/수계',3:'수계/독림',4:'석굴/독림/결빙',5:'석굴심부★',
       6:'석굴심부/수계',7:'기관부/독림',8:'기관부/수계/결빙',9:'독림심부/수계심부',10:'경계★',
       11:'위험/기관부',12:'경계/결빙',13:'기관부/수계심부',14:'위험/기관부',15:'위험★' };
-    for (var f = maxAvailable; f >= 1; f--) {
-      var isBoss = bossFloors.includes(f);
-      var reached = f <= maxFloor;
-      var zone = zones[f] || '???';
-      var marker = isBoss ? '◆' : '│';
-      var status = reached ? '  ' : '新';
-      var line = '  ' + marker + ' ' + String(f).padStart(2) + 'F ' + status + ' [' + zone + ']';
-      if (f <= maxAvailable) {
-        this.printOption('' + f, line);
+    for (var f = Math.min(15, maxFloor + 1); f >= 1; f--) {
+      var marker = bossFloors.includes(f) ? '◆' : '│';
+      var status = f <= maxFloor ? '  ' : '新';
+      this.print('  ' + marker + ' ' + String(f).padStart(2) + 'F ' + status + ' [' + (zones[f] || '???') + ']', 'dim');
+    }
+    this.printBlank();
+
+    this.print('어디서부터 내려갈까?', 'system');
+    var floorActions = [];
+    startFloors.forEach(function (s) {
+      if (s.open) {
+        this.printOption('' + s.floor, '  ' + s.floor + '. ' + s.floor + '층부터 [' + zones[s.floor] + ']');
+        floorActions.push({ key: '' + s.floor, label: s.floor + '층부터' });
       }
+    }.bind(this));
+    var locked = startFloors.find(function (s) { return !s.open; });
+    if (locked) {
+      this.print('  ' + locked.bossFloor + '층의 보스를 잡으면 ' + locked.floor + '층부터 시작할 수 있다.', 'dim');
     }
     this.printBlank();
     this.printOption('0', '  0. 돌아가기');
     this.printBlank();
 
-    // Action bar with floor buttons
-    var floorActions = [];
-    for (var fa = 1; fa <= maxAvailable; fa++) {
-      floorActions.push({ key: '' + fa, label: fa + 'F' + (bossFloors.includes(fa) ? '★' : '') });
-    }
     floorActions.push({ key: '0', label: '돌아가기' });
     this.setActions(floorActions);
     this.updateStatus();
@@ -67,11 +70,10 @@ module.exports = function (App) {
       return;
     }
     var floor = parseInt(cmd);
-    var maxFloor = this.engine.state.dungeon.maxFloorReached;
-    var maxAvailable = Math.min(15, maxFloor + 1);
+    var open = this.engine.getStartFloors().filter(function (s) { return s.open; }).map(function (s) { return s.floor; });
 
-    if (isNaN(floor) || floor < 1 || floor > maxAvailable) {
-      this.print('1~' + maxAvailable + ' 사이의 층 번호를 입력하세요. (0 = 돌아가기)', 'error');
+    if (!open.includes(floor)) {
+      this.print('시작할 수 있는 층: ' + open.join(', ') + ' (0 = 돌아가기)', 'error');
       return;
     }
 
