@@ -5,6 +5,7 @@ class DungeonSystem {
   constructor(engine) {
     this.engine = engine;
     this.combat = null; // set by app
+    this.crafting = null; // set by app
   }
 
   // Enter dungeon
@@ -40,12 +41,12 @@ class DungeonSystem {
 
   // Get all nodes for a floor
   getFloorNodes(floor) {
-    return this.engine.data.dungeonMap.filter(n => n.floor === floor);
+    return this.engine.data.dungeonMap.filter(n => n.floor === floor).map(n => this._nodeNow(n));
   }
 
   // Get current node
   getCurrentNode() {
-    return this.engine.data.dungeonMap.find(n => n.id === this.engine.state.dungeon.currentNode);
+    return this._nodeNow(this.engine.data.dungeonMap.find(n => n.id === this.engine.state.dungeon.currentNode));
   }
 
   // Get connected nodes from current position
@@ -53,7 +54,7 @@ class DungeonSystem {
     const current = this.getCurrentNode();
     if (!current) return [];
     return current.connections.map(id =>
-      this.engine.data.dungeonMap.find(n => n.id === id)
+      this._nodeNow(this.engine.data.dungeonMap.find(n => n.id === id))
     ).filter(Boolean);
   }
 
@@ -220,7 +221,7 @@ class DungeonSystem {
     return results;
   }
 
-  // 채집·상자·휴식은 탐사 한 번에 자리마다 정해진 횟수만 (economy.csv [node_uses])
+  // 채집·휴식은 탐사 한 번에 자리마다 정해진 횟수만 (economy.csv [node_uses])
   nodeUsesLeft(node = this.getCurrentNode()) {
     const used = (this.engine.state.dungeon.nodeUses || {})[node.id] || 0;
     return Math.max(0, this.engine.balance.num('economy.csv', 'node_uses', node.type) - used);
@@ -245,39 +246,21 @@ class DungeonSystem {
     return { success: true, items: collectibles };
   }
 
-  // Open chest (repeatable — bonus loot based on floor)
+  // 상자는 한 번 열면 끝이다. 완성품 하나가 나오고, 만드는 법은 힌트로 남는다 (노드의 chest.recipe)
+  // 탐사 수집품에는 넣지 않는다. 다시 얻을 수 없으니 전멸해도 잃지 않게 한다
   openChest(node) {
-    const loot = [];
-    const floor = node.floor;
+    const opened = this.engine.state.dungeon.visitedChests;
+    if (node.type !== 'chest' || opened.includes(node.id)) return null;
+    opened.push(node.id);
+    const item = this.crafting.chestItem(node);
+    this.engine.addMaterial(item.id, 1);
+    return { item, hint: this.crafting.chestHint(node) };
+  }
 
-    // Node has predefined collect data → use it
-    if (node.collect && node.collect.length > 0) {
-      for (const matId of node.collect) {
-        const qty = 1 + Math.floor(Math.random() * 2);
-        loot.push({ id: matId, qty, name: this.engine.getMaterialName(matId) });
-      }
-    } else {
-      // Fallback: floor-based random loot
-      const pool = ['MAT_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_WATER', 'MAT_CATALYST_HERB', 'MAT_SLIME_CORE', 'MAT_POISON_FISH', 'MAT_CRYSTAL_BUTTERFLY'];
-      const count = 2 + Math.floor(floor / 5);
-      for (let i = 0; i < count; i++) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        const qty = 1 + Math.floor(Math.random() * (1 + Math.floor(floor / 3)));
-        loot.push({ id: pick, qty, name: this.engine.getMaterialName(pick) });
-      }
-    }
-
-    // Bonus: deeper floors give more
-    if (floor >= 10 && Math.random() < 0.3) {
-      loot.push({ id: 'MAT_MAGIC_STONE', qty: 2, name: '마력석' });
-    }
-
-    for (const item of loot) {
-      this.engine.addMaterial(item.id, item.qty);
-      this.engine.state.dungeon.collectedThisRun.push(item);
-    }
-
-    return { empty: false, loot, message: '상자를 열었다!' };
+  // 연 상자 자리는 일반 적만 나오는 전투 노드가 된다
+  _nodeNow(node) {
+    if (!node || node.type !== 'chest' || !this.engine.state.dungeon.visitedChests.includes(node.id)) return node;
+    return { ...node, type: 'combat', encounter: [] }; // 조우 목록이 비면 슬라임만 나온다
   }
 
   // Rest at rest node (heal party)

@@ -115,6 +115,25 @@ class CraftingSystem {
     return Object.values(this.engine.state.notebook.entries);
   }
 
+  // ═══ 상자의 연구 힌트 — 재료 하나는 이름으로, 다른 하나는 성질로만 알려 준다 ═══
+
+  chestItem(node) {
+    return this._rebuildItem('CRAFT_' + [...node.chest.recipe].sort().join('_'));
+  }
+
+  chestHint(node) {
+    const [hidden, named] = node.chest.recipe.map(id => this._rebuildItem(id));
+    const funcs = hidden.tags.functions || [];
+    return `${named.name} + ${funcs[0]} 성질이 ${funcs.length}겹인 ${(hidden.tags.forms || [])[0]} 재료`;
+  }
+
+  // 연 상자의 힌트 가운데 아직 풀지 못한 것
+  openHints() {
+    return this.engine.data.dungeonMap
+      .filter(n => n.chest && this.engine.state.dungeon.visitedChests.includes(n.id) && !this.isNoted(n.chest.recipe))
+      .map(n => ({ item: this.chestItem(n), hint: this.chestHint(n) }));
+  }
+
   // ═══ 기기 시간 — economy.csv [machine_time]. 0일이면 바로 나온다 ═══
 
   machineRule(equipmentId) {

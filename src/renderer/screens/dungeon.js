@@ -214,7 +214,7 @@ module.exports = function (App) {
         this.printOption('r', '  r. 귀환하기');
         break;
       case 'chest':
-        this.printOption('o', this.dungeon.nodeUsesLeft(node) ? '  o. 상자 열기' : '  o. 상자 (이미 비었다)');
+        this.printOption('o', '  o. 상자 열기');
         this.printOption('r', '  r. 귀환하기');
         break;
       case 'event':
@@ -328,25 +328,20 @@ module.exports = function (App) {
       return;
     }
 
-    // Open chest (탐사 한 번에 한 번)
+    // 상자 (한 번 열면 끝)
     if (lowerCmd === 'o') {
       var currentNodeO = this.dungeon.getCurrentNode();
       if (!currentNodeO || currentNodeO.type !== 'chest') {
         this.print('여기에 상자가 없습니다.', 'error');
         return;
       }
-      if (!this.dungeon.useNode()) {
-        this.print('상자는 이미 비었다.', 'error');
-        return;
-      }
       var chest = this.dungeon.openChest(currentNodeO);
+      var self = this;
+      this.keepMessages(function () { self.showDungeonNode(); });
       this.print('【 상자 】', 'system');
-      if (chest.loot) {
-        for (var li = 0; li < chest.loot.length; li++) {
-          var lootItem = chest.loot[li];
-          this.print('  ▸ ' + lootItem.name + ' ×' + lootItem.qty, 'success');
-        }
-      }
+      this.print('  ▸ ' + chest.item.name + ' (' + chest.item.tier + '등급, ' + chest.item.effect.desc + ')', 'success');
+      this.print('  바닥에 누군가 적다 만 쪽지가 깔려 있다: ' + chest.hint, 'lore');
+      this.print('  연구노트에 끼워 두었다.', 'dim');
       this.printBlank();
       this.updateStatus();
       return;

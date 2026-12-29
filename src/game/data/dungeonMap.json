@@ -631,12 +631,14 @@
             "F9-D"
           ],
           "encounter": [],
-          "collect": [
-            "MAT_WATER",
-            "MAT_POISON_FISH",
-            "MAT_HERB"
-          ],
-          "note": "1회성 보상 (물, 독물고기, 약초 등 복합)"
+          "collect": [],
+          "chest": {
+            "recipe": [
+              "CRAFT_MAT_IRON_ORE_FIRED_MAT_IRON_ORE_FIRED",
+              "MAT_IRON_ORE_FIRED"
+            ]
+          },
+          "note": "한 번 열면 끝. 3등급 무기 + 연구 힌트"
         },
         {
           "id": "F9-D",
@@ -1077,13 +1079,14 @@
             "F15-C"
           ],
           "encounter": [],
-          "collect": [
-            "MAT_HERB",
-            "MAT_MAGIC_STONE",
-            "MAT_SLIME_CORE",
-            "MAT_IRON_ORE"
-          ],
-          "note": "1회성 보상 (최종 보스 전 보급)"
+          "collect": [],
+          "chest": {
+            "recipe": [
+              "CRAFT_CRAFT_MAT_SLIME_CORE_FIRED_MAT_SLIME_CORE_FIRED_MAT_SLIME_CORE_FIRED",
+              "MAT_SLIME_CORE_FIRED"
+            ]
+          },
+          "note": "한 번 열면 끝. 4등급 방어구 + 연구 힌트"
         },
         {
           "id": "F15-C",

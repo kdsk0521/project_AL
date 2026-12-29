@@ -398,6 +398,12 @@ module.exports = function (App) {
     this.print('【 연구노트 】', 'location');
     this.print('  오늘 ' + this.crafting.notesLeft() + '장 남음. 적어 둔 조합은 장수를 쓰지 않는다.', 'dim');
     this.printBlank();
+    var hints = this.crafting.openHints();
+    if (hints.length) this.print('── 상자에서 나온 쪽지 ──', 'system');
+    hints.forEach(function (h) {
+      this.print('  ' + h.item.name + ' (' + h.item.tier + '등급, ' + h.item.effect.desc + ') ← ' + h.hint, 'lore');
+    }.bind(this));
+    if (hints.length) this.printBlank();
     this._noteList = this.crafting.getNotes();
     if (!this._noteList.length) this.print('  아직 적은 조합이 없다.', 'dim');
     this._noteList.forEach(function (note, i) {
