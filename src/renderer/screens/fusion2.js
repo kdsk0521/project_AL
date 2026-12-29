@@ -158,8 +158,8 @@ module.exports = function (App) {
     for (const sy of synths) for (const c of sy.consumed) usedInSynth.add(c);
     const remaining = [...new Set([...(A.traits || []), ...(B.traits || [])].filter(t => !usedInSynth.has(t)))];
     const directSlots = 3 + (hasSalt ? 1 : 0);
-    const direct = remaining.slice(0, directSlots);
-    const potential = remaining.slice(directSlots);
+    const direct = this.unit.pickDirectTraits(remaining, directSlots, synths.map(s => s.result));
+    const potential = remaining.filter(t => !direct.includes(t));
 
     // 모순쌍 (합산 풀 기준 예측)
     const contras = this.unit._checkContradictions([...(A.traits || []), ...(B.traits || [])]);

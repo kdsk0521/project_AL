@@ -186,6 +186,7 @@ module.exports = function (App) {
     this.print('  현재 태그: ' + ((part.tags && part.tags.length) ? part.tags.join(',') : '없음') + ' / tier ' + this._partTier(part), 'dim');
     this.printBlank();
 
+    this.print('  필요 개수: ' + this.tool.upgradeQty(part) + '개', 'dim');
     // 재료 선택 (모든 인벤토리 — 원재료, 가공품, 조합품 전부 가능)
     this.print('  투입할 아이템을 선택하세요 (고tier 조합품 = 더 큰 효과):', 'system');
     var inv = this.engine.state.inventory;
@@ -244,6 +245,12 @@ module.exports = function (App) {
 
     if (this.tool.isMaxTier(this.tool.getTool(this._selectedToolKey).parts[this._selectedPartIdx || 0])) {
       this.print('이 부품은 이미 최고 등급입니다.', 'dim');
+      return;
+    }
+
+    var need = this.tool.upgradeQty(this.tool.getTool(this._selectedToolKey).parts[this._selectedPartIdx || 0]);
+    if (!this.engine.hasMaterial(matId, need)) {
+      this.print(mat.name + '이(가) 부족합니다. (' + need + '개 필요)', 'error');
       return;
     }
 

@@ -53,6 +53,20 @@ class ToolsPart {
     return 1.0 + gating * 0.2; // gating 0=×1.0, 1=×1.2, 2=×1.4...
   }
 
+  // 트레잇 종류별 칸 수 — 종류 하나를 도구 하나가 맡는다
+  getTraitSlots(category) {
+    const toolKey = { 전투: 'dummy', 신체: 'treadmill', 성격: 'textbook', 성인: 'rotor' }[category];
+    const n = key => this.balance.num('economy.csv', 'trait_slots', key);
+    return n('base') + n('per_tool_tier') * this.getToolGating(toolKey);
+  }
+
+  // 트레잇 목록에서 이 종류가 차지한 칸 (변용 시그니처는 칸을 쓰지 않는다)
+  countTraits(traitIds, category) {
+    const signature = new Set(this.getVariationRoutes().map(r => r.id));
+    const byId = new Map(this.data.traits.map(t => [t.id, t]));
+    return traitIds.filter(id => !signature.has(id) && byId.get(id)?.category === category).length;
+  }
+
   // 조교 도구 여부 (로터 or 교본의 게이팅 > 0)
   hasTrainingToolForType(type) {
     const toolMap = { adult: 'rotor', personality: 'textbook' };

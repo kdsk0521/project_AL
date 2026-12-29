@@ -36,10 +36,15 @@ class ToolSystem {
     return this.partTier(part) >= this.engine.balance.num('economy.csv', 'tool_parts', 'max_tier');
   }
 
-  // 아이템 1개를 부품에 투입
+  // 이번에 넣어야 하는 재료 개수 — 등급이 높을수록 많이 든다
+  upgradeQty(part) {
+    return this.partTier(part) * this.engine.balance.num('economy.csv', 'tool_parts', 'upgrade_qty_per_tier') + 1;
+  }
+
+  // 아이템을 부품에 투입 (태그는 한 번만 붙는다)
   upgradePart(toolKey, partIdx, material) {
-    this.engine.removeMaterial(material.id, 1);
     const part = this.getTool(toolKey).parts[partIdx];
+    this.engine.removeMaterial(material.id, this.upgradeQty(part));
     const added = this.partTagsOf(material);
     if (!part.tags) part.tags = [];
     const beforeTier = this.partTier(part);

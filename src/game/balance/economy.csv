@@ -118,6 +118,15 @@ size_after_floor15,5
 ; max_tier: 부품 등급 상한 (유닛 장비 등급과 같은 4, 잠정)
 [tool_parts]
 max_tier,4
+; 부품을 한 등급 올릴 때 넣는 재료 개수 = 지금 등급 x 이 값 + 1 (잠정)
+upgrade_qty_per_tier,1
+
+; === 트레잇 칸 (전투·신체·성격·성인 따로) ===
+; 칸 수 = base + per_tool_tier x 맡은 도구의 등급 (잠정)
+; 맡은 도구: 전투=타격 인형, 신체=달리기 기구, 성격=교본, 성인=로터
+[trait_slots]
+base,2
+per_tool_tier,1
 
 ; === 유닛 대분류별 시작 호감도 ===
 [base_affection]

@@ -233,10 +233,12 @@ class UnitSystem {
     // 염(鹽): 직접 계승 슬롯 +1 (소재 印 + 주입 통합)
     if (primas.includes('염')) directSlots += 1;
 
-    const directInherited = traitGrowths.slice(0, directSlots).map(t => t.id);
+    // 결과 유닛이 원래 가진 것과 합성 결과가 먼저 칸을 차지한다. 칸이 찬 종류는 잠재력으로 넘어간다
+    const defTraits = (resultDef.combatTraits || []).map(t => typeof t === 'object' ? t.id : t).filter(Boolean);
+    const directInherited = this.pickDirectTraits(traitGrowths.map(t => t.id), directSlots, [...synthResults, ...defTraits]);
 
     // ═══ Route 3: 잠재력 계승 (나머지 → 임계점 인하) ═══
-    const potentialTraits = traitGrowths.slice(directSlots);
+    const potentialTraits = traitGrowths.filter(t => !directInherited.includes(t.id) && !defTraits.includes(t.id));
     const potential = {};
     for (const t of potentialTraits) {
       // 성장도에 비례하여 임계점 인하 (기본 20%, 성장도 높으면 최대 50%)
@@ -270,7 +272,6 @@ class UnitSystem {
     }
 
     // 최종 트레잇: 합성 + 직접 계승 + 결과 유닛 기본 트레잇
-    const defTraits = (resultDef.combatTraits || []).map(t => typeof t === 'object' ? t.id : t).filter(Boolean);
     const final = [...new Set([...synthResults, ...directInherited, ...defTraits])];
 
     return {
@@ -281,6 +282,21 @@ class UnitSystem {
       expInheritance,
       final
     };
+  }
+
+  // 앞에서부터 직접 계승할 트레잇을 고른다 (개수 제한 + 종류별 칸)
+  pickDirectTraits(ids, limit, taken) {
+    const picked = [];
+    for (const id of ids) {
+      if (picked.length >= limit) break;
+      if (taken.includes(id)) continue;
+      const def = this.engine.data.traits.find(t => t.id === id);
+      const owned = [...new Set([...taken, ...picked])];
+      if (def && this.engine.countTraits([id], def.category)
+        && this.engine.countTraits(owned, def.category) >= this.engine.getTraitSlots(def.category)) continue;
+      picked.push(id);
+    }
+    return picked;
   }
 
   checkTraitSynthesis(traitsA, traitsB) {
@@ -375,7 +391,7 @@ class UnitSystem {
     this.engine.gainAffection(unit, 1);
 
     // Check trait unlock
-    const unlocked = this.checkTraitUnlock(unit, 'combat');
+    const unlocked = this.checkTraitUnlock(unit, 'combat') || this.checkTraitUnlock(unit, 'body');
 
     // Level up check
     const leveled = this.checkLevelUp(unit);
@@ -559,12 +575,10 @@ class UnitSystem {
     const traits = this.engine.data.traits;
     if (!traits || !Array.isArray(traits)) return [];
 
-    const poolCategory = {
-      combat: '전투',
-      body: '신체',
-      personality: '성격',
-      adult: '성인'
-    };
+    const category = { combat: '전투', body: '신체', personality: '성격', adult: '성인' }[pool];
+
+    // 칸이 다 찼으면 더 배우지 않는다
+    if (this.engine.countTraits(unit.traits, category) >= this.engine.getTraitSlots(category)) return [];
 
     // 육성으로 직접 얻는 것은 T1~T2뿐. T3~T4는 합성으로만 나오되, 합체로 물려받은 잠재력이 있으면 발현할 수 있다.
     const potential = unit.potential || {};
@@ -572,7 +586,7 @@ class UnitSystem {
     const inherited = t => potential[t.id] && t.tier <= 4;
 
     return traits.filter(t =>
-      t.category === poolCategory[pool] &&
+      t.category === category &&
       !unit.traits.includes(t.id) &&
       (direct(t) || inherited(t))
     );

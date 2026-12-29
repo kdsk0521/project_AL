@@ -81,6 +81,8 @@ module.exports = function (App) {
       this.print(`  특성: ${traitNames.join(', ')}`, 'lore');
     }
 
+    this.print(`  특성 칸: ${['전투', '신체', '성격', '성인'].map(c => `${c} ${this.engine.countTraits(u.traits || [], c)}/${this.engine.getTraitSlots(c)}`).join(' · ')}`, 'dim');
+
     // Experience
     this.print(`  경험치 — 전투:${u.exp.combat} 신체:${u.exp.body} 성격:${u.exp.personality} 성인:${u.exp.adult}`, 'dim');
 
