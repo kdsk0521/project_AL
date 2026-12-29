@@ -29,6 +29,7 @@ class SavesPart {
       const saveData = localStorage.getItem(`project_al_save_${slot}`);
       if (saveData) {
         this.state = JSON.parse(saveData);
+        this.refreshUnitNames();
         this.ensureV2State();
         this.resetItemList();
         this.upgradeOldSave();
@@ -83,6 +84,14 @@ class SavesPart {
   deleteSave(slot) {
     localStorage.removeItem(`project_al_save_${slot}`);
     localStorage.removeItem(`project_al_meta_${slot}`);
+  }
+
+  // 유닛 이름을 바꿨을 때, 예전 저장에 남은 옛 이름을 지금 이름으로 맞춘다
+  refreshUnitNames() {
+    for (const unit of this.state.ownedUnits) {
+      const unitDef = this.data.units.find(u => u.id === unit.unitId);
+      if (unitDef) unit.name = unitDef.name;
+    }
   }
 }
 

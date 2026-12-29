@@ -115,7 +115,7 @@ module.exports = function (App) {
     this.printBlank();
 
     var starter = this.engine.state.ownedUnits[0];
-    var starterName = starter ? starter.name : '거품 슬라임';
+    var starterName = starter ? starter.name : '유리 거품 아가씨';
     this.print(starterName + '이(가) 천천히 다가온다.', 'unit');
     this.print('"...부글부글..."', 'unit');
     this.printBlank();
