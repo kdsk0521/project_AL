@@ -238,6 +238,7 @@ module.exports = function (App) {
       <h4>경험치</h4>
       <div style="font-size:12px;color:#99a">전투 <b style="color:#cfc">${exp.combat || 0}</b> · 신체 <b style="color:#cfc">${exp.body || 0}</b> · 성격 <b style="color:#cfc">${exp.personality || 0}</b> · 성인 <b style="color:#cfc">${exp.adult || 0}</b></div>
       <h4>트레잇 <span style="color:#445">(★=시그니처 · 마우스 올리면 설명)</span></h4>
+      <div style="font-size:12px;color:#889">${['전투', '신체', '성격', '성인'].map(c => `${c} ${this.engine.countTraits(u.traits || [], c)}/${this.engine.getTraitSlots(c)}`).join(' · ')}</div>
       <div>${traits || '<span style="color:#556;font-size:12px">없음</span>'}</div>`;
     this.bindPanelTips();
   };

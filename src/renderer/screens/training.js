@@ -409,6 +409,8 @@ module.exports = function (App) {
         if (ch.변용.종착) lines.push(`　…… 종착. 이 아이의 운명이 ${ch.변용.route}(으)로 굳었다.`);
       }
     }
+    const learned = this.unit.checkTraitUnlock(unit, 'adult');
+    if (learned) lines.push(`★ 새로운 특성 해금: ${learned.traitName}!`);
     if (result.leveled) lines.push(`★ 레벨 업! → Lv.${result.leveled.newLevel}`);
     // 대시보드 갱신 (여러 줄 결과 메시지)
     this._renderTrainingDashboard(unit, lines.join('\n'));
