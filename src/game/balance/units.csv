@@ -17,7 +17,7 @@ UNIT_AMBER_SPIRIT,호박 정령,18,2,금우(金牛),정령,광,열,조우,136,50
 UNIT_IRON_KNIGHT,철벽 기사,26,2,금우(金牛),인조,동,위,조우,172,66,70,60,CT_IRON_WALL;CT_GUARDIAN,PT_DUTY,AT_ARMOR_SEAL,12~18층 기관부 심부,전신 갑옷을 두른 여성형. 갑옷 사이로 마력광이 새어나옴. 얼굴은 바이저로 가려짐
 UNIT_CORAL_WITCH,산호 마녀,35,2,금우(金牛),요괴,식,광,합체전용,170,88,82,82,CT_CORAL_EROSION;CT_TERRITORY_CONTROL,PT_HOARDER,AT_EXCESS_ACCUMULATION,,산호가 뿔처럼 자란 여성형. 피부에 산호 무늬/ 느린 동작이지만 주변을 서서히 잠식함
 UNIT_GENBU,현무,44,2,금우(金牛),환상,동,식,조우(희귀),158,98,98,98,CT_IMMOVABLE;CT_EARTHQUAKE,PT_DETACHED,AT_PRIMORDIAL_SENSE,22~28층 심층,거북 등딱지를 등에 진 장신 여성형. 등딱지에 문양이 새겨져 있고 형태가 간헐적으로 일렁임. 느리지만 압도적 존재감
-UNIT_BUBBLE_SLIME,거품 슬라임,3,3,거해(巨蟹),요괴,열,동,기초풀,106,24,18,18,CT_DISSOLVE_FLUID,PT_DEPENDENT,AT_DISSOLVING_BODY,1~3층 수계 구역 입구,반투명 거품 질감의 소녀형. 체형이 불안정하게 흔들림/ 만지면 따뜻하고 눅눅함. 몸에 안 맞는 큰 탐정 모자를 쓰고 다님
+UNIT_BUBBLE_SLIME,유리 거품 아가씨,3,3,거해(巨蟹),요괴,열,동,기초풀,106,24,18,18,CT_DISSOLVE_FLUID,PT_DEPENDENT,AT_DISSOLVING_BODY,1~3층 수계 구역 입구,유리처럼 비치는 거품 질감의 성인 여성형. 몸에 안 맞는 큰 탐정 모자 아래로 젖은 머리칼이 흘러내림. 체형이 불안정하게 흔들림/ 만지면 따뜻하고 눅눅함
 UNIT_YARD_SPIDER,D1617 (도수),7,3,거해(巨蟹),인조,위,광,기초풀,134,28,32,22,CT_DISASSEMBLE_ANALYZE,PT_OBSERVANT,AT_LEARNING_RESPONSE,,거미 다리가 4개 달린 소형 자동인형 소녀. 한쪽 눈이 렌즈/ 손가락이 정밀 도구로 교체 가능
 UNIT_LOTUS_FAIRY,홍 온련,13,3,거해(巨蟹),정령,열,식,조우,126,40,40,40,CT_CURRENT,PT_INTROVERTED,AT_TRUST_UNLOCK,5~8층 수계 구역,수련잎 위에 앉아있는 소녀형. 긴 머리카락이 물처럼 흐르고/ 물속에선 형태가 풀어짐
 UNIT_JELLYFISH_DANCER,해파리 무희,20,3,거해(巨蟹),요괴,광,위,조우(조건),140,58,52,52,CT_PARALYSIS_TENTACLE,PT_SEDUCTIVE,AT_TENTACLE_SENSE,10~14층 수계 심부,해파리 촉수 같은 반투명 머리카락의 여성형. 움직임이 물속처럼 느리고 우아. 발광
