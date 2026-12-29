@@ -164,6 +164,28 @@
     "source": "가공(자철 톱니→분쇄)"
   },
   {
+    "id": "MAT_CRYSTAL_BUTTERFLY_COMPRESSED",
+    "name": "나비결정",
+    "tier": 1,
+    "tags": {
+      "function": "전도",
+      "element": "광",
+      "form": "결정"
+    },
+    "source": "가공(수정나비→압축)"
+  },
+  {
+    "id": "MAT_LODESTONE_TOOTH_COMPRESSED",
+    "name": "자철 결정",
+    "tier": 2,
+    "tags": {
+      "function": "보존",
+      "element": "자",
+      "form": "결정"
+    },
+    "source": "가공(자철 톱니→압축)"
+  },
+  {
     "id": "MAT_IRON_ORE_FIRED",
     "name": "공격광물(철)",
     "tier": 1,
