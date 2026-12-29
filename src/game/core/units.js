@@ -24,7 +24,7 @@ class UnitsPart {
       spd: unitDef.baseStats.spd,
 
       // Defense profile (6 slots)
-      defenseProfile: this.calcDefenseProfile(unitDef),
+      defenseProfile: this.calcDefenseProfile(unitDef, unitDef.baseStats.def),
 
       // Traits - normalize to ID strings
       traits: [
@@ -73,23 +73,27 @@ class UnitsPart {
     };
   }
 
-  calcDefenseProfile(unitDef) {
+  // 속성별 방어 = 방어 스탯(장비 포함) + 원소 내성
+  calcDefenseProfile(unitDef, def) {
     // Primary element: high resist, secondary: medium, rest: low
     const elements = ['\uC5F4', '\uC704', '\uB3D9', '\uAD11', '\uC2DD'];
     const profile = { physical: 5, '\uC5F4': 5, '\uC704': 5, '\uB3D9': 5, '\uAD11': 5, '\uC2DD': 5 };
-    const base = unitDef.level;
-
-    profile.physical = base + 3;
+    profile.physical = def;
     for (const el of elements) {
       if (el === unitDef.primaryElement) {
-        profile[el] = base + 15;
+        profile[el] = def + 12;
       } else if (el === unitDef.secondaryElement) {
-        profile[el] = base + 8;
+        profile[el] = def + 5;
       } else {
-        profile[el] = base + 3;
+        profile[el] = def;
       }
     }
     return profile;
+  }
+
+  // 방어가 바뀔 때마다(장비, 레벨업, 불러오기) 다시 계산
+  refreshDefenseProfile(unit) {
+    unit.defenseProfile = this.calcDefenseProfile(unit, unit.def);
   }
 
   getBaseAffection(category) {
@@ -115,6 +119,7 @@ class UnitsPart {
     unit.atk += g.growth_atk;
     unit.def += g.growth_def;
     unit.spd += g.growth_spd;
+    this.refreshDefenseProfile(unit);
     return { leveled: true, newLevel: unit.level };
   }
 

@@ -5,6 +5,21 @@
 class ToolsPart {
   // === 도구 시스템 헬퍼 ===
 
+  // 부품 등급 = 태그 개수 ÷ 태그 종류 (버림, 상한은 economy.csv [tool_parts])
+  partTierFromTags(tags) {
+    if (!tags || !tags.length) return 0;
+    const density = Math.floor(tags.length / new Set(tags).size);
+    return Math.min(density, this.balance.num('economy.csv', 'tool_parts', 'max_tier'));
+  }
+
+  // 저장 파일의 부품 등급을 태그에서 다시 계산 (예전 저장에는 등급이 0으로 남아 있다)
+  refreshPartTiers() {
+    const tools = Object.values(this.state.tools || {});
+    for (const part of [...tools.flatMap(t => t.parts), ...(this.state.partInventory || [])]) {
+      part.tier = this.partTierFromTags(part.tags);
+    }
+  }
+
   // 도구의 게이팅 값 (전 부품 tier 합계 ÷ 3, 버림)
   getToolGating(toolKey) {
     const tool = this.state.tools[toolKey];

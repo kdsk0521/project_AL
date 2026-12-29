@@ -299,7 +299,7 @@
       ]
     },
     "category": "equipment_weapon",
-    "effect": "유닛 장착. 물리공격 상승",
+    "effect": { "type": "atkUp", "value": 9, "desc": "유닛 장착. 공격 +9" },
     "source": "특수 레시피",
     "lore": "슬라임핵이 진동을 전달해 날을 세운다."
   },
@@ -322,7 +322,7 @@
       ]
     },
     "category": "equipment_armor",
-    "effect": "유닛 장착. 물리방어 상승",
+    "effect": { "type": "defUp", "value": 9, "desc": "유닛 장착. 방어 +9" },
     "source": "특수 레시피",
     "lore": "경화된 슬라임이 충격을 흡수한다."
   },

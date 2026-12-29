@@ -577,7 +577,7 @@ class CombatSystem {
       personalityTraits: unitDef.personalityTraits || [],
       primaryElement: unitDef.primaryElement,
       category: unitDef.category,
-      defenseProfile: this.engine.calcDefenseProfile(unitDef),
+      defenseProfile: this.engine.calcDefenseProfile(unitDef, base.def + level * 2),
       sigil: unitDef.sigil,
       acquisition: unitDef.acquisition
     };

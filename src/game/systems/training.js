@@ -474,7 +474,7 @@ class TrainingSystem {
 
     // Adult experience gain
     const sigilMul = this.getSigilMul(unit.sigil);
-    unit.exp.adult = (unit.exp.adult || 0) + Math.floor(15 * sigilMul);
+    unit.exp.adult = (unit.exp.adult || 0) + Math.floor(15 * sigilMul * this.getToolEfficiency());
     unit.exp.personality = (unit.exp.personality || 0) + Math.floor(5 * sigilMul);
 
     // ═══ 세분화 경험치 (ERA식) ═══

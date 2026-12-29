@@ -87,7 +87,7 @@ module.exports = function (App) {
               const gr = g[unit.category] || g['정령'];
               unit.level++;
               unit.maxHp += gr.hp; unit.hp = unit.maxHp;
-              unit.atk += gr.atk; unit.def += gr.def; unit.spd += gr.spd;
+              unit.atk += gr.atk; unit.def += gr.def; unit.spd += gr.spd; this.engine.refreshDefenseProfile(unit);
             }
             this.print(unit.name + ' → Lv.' + unit.level + ' (ATK:' + unit.atk + ' DEF:' + unit.def + ' SPD:' + unit.spd + ')', 'success');
           }

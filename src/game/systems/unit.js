@@ -369,7 +369,7 @@ class UnitSystem {
     unit.exp.combat += expGain;
 
     // Body exp gain (secondary, smaller)
-    unit.exp.body += Math.floor(5 * this.getSigilExpMultiplier(unit.sigil, 'body'));
+    unit.exp.body += Math.floor(5 * this.getSigilExpMultiplier(unit.sigil, 'body') * this.engine.getTrainingBonus('body'));
 
     // Affection change
     this.engine.gainAffection(unit, 1);
@@ -396,7 +396,7 @@ class UnitSystem {
     if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'unit_socialize'))) return { success: false, reason: '스태미나가 부족합니다.' };
 
     // Personality exp gain (primary)
-    const expGain = Math.floor(15 * this.getSigilExpMultiplier(unit.sigil, 'personality'));
+    const expGain = Math.floor(15 * this.getSigilExpMultiplier(unit.sigil, 'personality') * this.engine.getTrainingBonus('personality'));
     unit.exp.personality += expGain;
 
     // Affection increase
@@ -642,6 +642,7 @@ class UnitSystem {
     if (!effect) return;
     if (effect.type === 'atkUp') unit.atk += sign * effect.value;
     if (effect.type === 'defUp') unit.def += sign * effect.value;
+    this.engine.refreshDefenseProfile(unit);
   }
 
   // Deliver unit to compendium (납품)
