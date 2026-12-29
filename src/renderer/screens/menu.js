@@ -16,6 +16,7 @@ module.exports = function (App) {
     this.print('║      Labyrinth Alchemist Alpha           ║', 'system');
     this.print('║                                          ║', 'system');
     this.print('╚══════════════════════════════════════════╝', 'system');
+    this.print('  이 게임의 등장인물은 모두 성인입니다.', 'dim');
     this.printBlank();
 
     var slots = this.engine.getSaveSlots();
