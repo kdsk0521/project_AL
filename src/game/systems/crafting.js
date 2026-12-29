@@ -33,7 +33,7 @@ class CraftingSystem {
     };
 
     this.elementPrefixes = {
-      '열': '열변의', '위': '압쇄의', '광': '광변의', '동': '진동의', '식': '기이한'
+      '열': '열변의', '위': '압쇄의', '광': '광변의', '동': '진동의', '식': '기이한', '자': '끌리는'
     };
 
     this.formSuffixes = {
@@ -52,7 +52,7 @@ class CraftingSystem {
     const options = [];
     const equip = this.engine.state.equipment;
 
-    // 가마 (furnace) - 열 주입 + 광 해방
+    // 가마 (furnace) - 열 주입 + 자 해방
     if (equip.furnace) {
       if (mat.tags.form !== '기체' || mat.id === 'MAT_WATER') {
         // Water can be processed (becomes steam)
@@ -73,6 +73,15 @@ class CraftingSystem {
     }
 
     return options;
+  }
+
+  // 압축기를 짓기 전에 마지막 스프링을 다른 데 쓰려는가 (화면이 한 번 물어본다)
+  usesLastSpring(matIds, qtyEach = 1) {
+    const s = this.engine.state;
+    if (s.equipment.compressor) return false;
+    const used = matIds.filter(id => id === 'MAT_SPRING').length * qtyEach;
+    if (!used || (matIds.includes('ITEM_MAGIC_STEEL') && matIds.length === 2)) return false; // 압축기 제작
+    return (s.inventory.MAT_SPRING || 0) - used < 1;
   }
 
   // Process a material
@@ -126,14 +135,14 @@ class CraftingSystem {
     elems = elems.filter(Boolean);
     forms = forms.filter(Boolean);
 
-    const furnaceMap = { '회복':'보존', '촉매':'억제', '경도':'공격', '독성':'가공성', '전도':'수호', '가공성':'가공성' };
-    const compressMap = { '회복':'수호', '촉매':'부여', '독성':'조련', '전도':'보존', '가공성':'전도', '경도':'경도' };
+    const furnaceMap = { '회복':'보존', '촉매':'억제', '경도':'공격', '독성':'가공성', '전도':'수호', '가공성':'가공성', '분산':'부여' };
+    const compressMap = { '회복':'수호', '촉매':'부여', '독성':'조련', '전도':'보존', '가공성':'전도', '경도':'경도', '분산':'전도' };
 
     if (equipmentId === 'furnace') {
-      // 가마: 열 주입 (기능 전부 변환) + 광 해방 (광 원소 전부 제거)
+      // 가마: 열 주입 (기능 전부 변환) + 자 해방 (자 원소 전부 제거)
       funcs = funcs.map(f => furnaceMap[f] || f);
       forms = forms.map(f => f === '액체' ? '기체' : f);
-      elems = elems.filter(e => e !== '광'); // 광 제거
+      elems = elems.filter(e => e !== '자'); // 자 제거
     } else if (equipmentId === 'crusher') {
       // 분쇄기: 위 해방 (형태 전부 → 분말) + 식 해방 (식 원소 전부 제거)
       forms = forms.map(() => '분말');

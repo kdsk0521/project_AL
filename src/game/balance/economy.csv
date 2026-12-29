@@ -102,6 +102,7 @@ facility,material,qty_per_level
 well,MAT_WATER,3
 slimeFarm,MAT_SLIME_CORE,2
 fishery,MAT_POISON_FISH,2
+butterflyFarm,MAT_CRYSTAL_BUTTERFLY,2
 greenhouse,MAT_CATALYST_HERB,2
 
 [workshop_auto]

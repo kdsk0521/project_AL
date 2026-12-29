@@ -140,6 +140,16 @@ class DungeonSystem {
     }
 
     const pick = encounterList[Math.floor(Math.random() * encounterList.length)];
+
+    // 적 전용 몬스터 (교섭 불가)
+    if (pick.startsWith('ENEMY_')) {
+      return {
+        type: 'monster',
+        enemies: [this.combat.createMonster(pick, floor)],
+        canNegotiate: false
+      };
+    }
+
     const unitDef = this.engine.getUnitDef(pick);
 
     if (!unitDef) {
@@ -237,7 +247,7 @@ class DungeonSystem {
       }
     } else {
       // Fallback: floor-based random loot
-      const pool = ['MAT_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_WATER', 'MAT_CATALYST_HERB', 'MAT_SLIME_CORE', 'MAT_POISON_FISH'];
+      const pool = ['MAT_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_WATER', 'MAT_CATALYST_HERB', 'MAT_SLIME_CORE', 'MAT_POISON_FISH', 'MAT_CRYSTAL_BUTTERFLY'];
       const count = 2 + Math.floor(floor / 5);
       for (let i = 0; i < count; i++) {
         const pick = pool[Math.floor(Math.random() * pool.length)];

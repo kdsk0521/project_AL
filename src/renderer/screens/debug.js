@@ -14,7 +14,7 @@ module.exports = function (App) {
         this.print('── 디버그 명령어 ──', 'system');
         this.print('  /soul [양]       — 영혼력 추가 (기본 1000)', 'dim');
         this.print('  /mat [ID] [양]   — 재료 추가 (예: /mat MAT_HERB 10)', 'dim');
-        this.print('  /matall [양]     — 기초 재료 7종 전부 추가', 'dim');
+        this.print('  /matall [양]     — 기초 재료 8종 전부 추가', 'dim');
         this.print('  /stamina [양]    — 스태미나 추가 (기본 30)', 'dim');
         this.print('  /hp [양]         — 연금술사 HP 전회복', 'dim');
         this.print('  /healall         — 전 유닛 HP 전회복 + 기절 해제', 'dim');
@@ -44,9 +44,9 @@ module.exports = function (App) {
 
       case 'matall': {
         const qty = parseInt(arg1) || 20;
-        const basics = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE'];
+        const basics = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_CRYSTAL_BUTTERFLY'];
         for (const m of basics) this.engine.addMaterial(m, qty);
-        this.print('기초 재료 7종 각 +' + qty, 'success');
+        this.print('기초 재료 8종 각 +' + qty, 'success');
         break;
       }
 
@@ -140,7 +140,7 @@ module.exports = function (App) {
         this.engine.state.stamina = this.engine.state.maxStamina;
         this.engine.state.player.hp = this.engine.state.player.maxHp;
         this.engine.state.player.recoveryDays = 0;
-        const allMats = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_SPRING'];
+        const allMats = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_SPRING','MAT_CRYSTAL_BUTTERFLY','MAT_LODESTONE_TOOTH'];
         for (const m of allMats) this.engine.addMaterial(m, 99);
         for (const u of this.engine.state.ownedUnits) {
           u.hp = u.maxHp; u.isKnockedOut = false; u.recoveryDays = 0;
