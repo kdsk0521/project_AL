@@ -134,7 +134,7 @@ module.exports = function (App) {
       if (matId.startsWith('MAT_')) continue;
       var mat = this.engine.data.materials.find(function (m) { return m.id === matId; });
       if (!mat) continue;
-      if (mat.category === 'consumable_food') continue; // 식량은 전투 중 사용 불가
+      if (mat.category === 'consumable_food' || (mat.category || '').startsWith('equipment_')) continue; // 장비와 식량은 전투 중 사용 불가
       if (mat.effect && (mat.effect.type === 'heal' || mat.effect.type === 'damage' || mat.effect.type === 'debuff')) {
         usableItems.push({ id: matId, name: mat.name, qty: qty, effect: mat.effect });
       }

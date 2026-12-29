@@ -27,8 +27,6 @@ module.exports = function (App) {
     // 시작 층 고르기 — 1층이 기본, 보스를 잡으면 그다음 층부터도 시작할 수 있다
     var maxFloor = this.engine.state.dungeon.maxFloorReached;
     var startFloors = this.engine.getStartFloors();
-    this.print('스태미나: ' + this.engine.state.stamina + '/' + this.engine.state.maxStamina, 'system');
-    this.printBlank();
 
     // 지금까지 내려간 층의 구조도 (한 층 아래까지 보인다)
     this.print('── 미궁 구조도 ──', 'lore');
@@ -208,11 +206,11 @@ module.exports = function (App) {
         this.printOption('r', '  r. 귀환하기');
         break;
       case 'collect':
-        this.printOption('c', '  c. 채집하기');
+        this.printOption('c', '  c. 채집하기 (남은 횟수 ' + this.dungeon.nodeUsesLeft(node) + ')');
         this.printOption('r', '  r. 귀환하기');
         break;
       case 'rest':
-        this.printOption('h', '  h. 휴식하기 (체력 회복)');
+        this.printOption('h', '  h. 휴식하기 (체력 회복, 남은 횟수 ' + this.dungeon.nodeUsesLeft(node) + ')');
         this.printOption('r', '  r. 귀환하기');
         break;
       case 'chest':
@@ -294,7 +292,7 @@ module.exports = function (App) {
         this.print(collectResult.reason, 'error');
         return;
       }
-      this.print('【 채집 】 (스태미나 -1)', 'system');
+      this.print('【 채집 】 (남은 횟수 ' + this.dungeon.nodeUsesLeft() + ')', 'system');
       for (var ci = 0; ci < collectResult.items.length; ci++) {
         var item = collectResult.items[ci];
         this.print('  ▸ ' + item.name + ' ×' + item.qty, 'success');
@@ -309,6 +307,10 @@ module.exports = function (App) {
       var currentNodeH = this.dungeon.getCurrentNode();
       if (!currentNodeH || currentNodeH.type !== 'rest') {
         this.print('여기서는 휴식할 수 없습니다.', 'error');
+        return;
+      }
+      if (!this.dungeon.useNode()) {
+        this.print('이번 탐사에서는 여기서 이미 쉬었다.', 'error');
         return;
       }
       var healed = this.dungeon.restAtNode();
@@ -326,25 +328,20 @@ module.exports = function (App) {
       return;
     }
 
-    // Open chest (repeatable, costs stamina)
+    // 상자 (한 번 열면 끝)
     if (lowerCmd === 'o') {
       var currentNodeO = this.dungeon.getCurrentNode();
       if (!currentNodeO || currentNodeO.type !== 'chest') {
         this.print('여기에 상자가 없습니다.', 'error');
         return;
       }
-      if (!this.engine.useStamina(1)) {
-        this.print('스태미나가 부족합니다.', 'error');
-        return;
-      }
       var chest = this.dungeon.openChest(currentNodeO);
-      this.print('【 상자 】 (스태미나 -1)', 'system');
-      if (chest.loot) {
-        for (var li = 0; li < chest.loot.length; li++) {
-          var lootItem = chest.loot[li];
-          this.print('  ▸ ' + lootItem.name + ' ×' + lootItem.qty, 'success');
-        }
-      }
+      var self = this;
+      this.keepMessages(function () { self.showDungeonNode(); });
+      this.print('【 상자 】', 'system');
+      this.print('  ▸ ' + chest.item.name + ' (' + chest.item.tier + '등급, ' + chest.item.effect.desc + ')', 'success');
+      this.print('  바닥에 누군가 적다 만 쪽지가 깔려 있다: ' + chest.hint, 'lore');
+      this.print('  연구노트에 끼워 두었다.', 'dim');
       this.printBlank();
       this.updateStatus();
       return;

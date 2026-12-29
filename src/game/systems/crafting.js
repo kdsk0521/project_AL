@@ -84,23 +84,91 @@ class CraftingSystem {
     return (s.inventory.MAT_SPRING || 0) - used < 1;
   }
 
-  // Process a material
-  processMaterial(matId, equipmentId) {
+  // ═══ 연구노트 — 처음 해보는 조합만 하루 몇 장으로 막는다 (economy.csv [notebook]) ═══
+
+  noteKey(matIds) {
+    return [...matIds].sort().join('+');
+  }
+
+  notesLeft() {
+    return Math.max(0, this.engine.balance.num('economy.csv', 'notebook', 'notes_per_day') - this.engine.state.notebook.usedToday);
+  }
+
+  isNoted(matIds) {
+    return !!this.engine.state.notebook.entries[this.noteKey(matIds)];
+  }
+
+  canResearch(matIds) {
+    return this.isNoted(matIds) || this.notesLeft() > 0;
+  }
+
+  // 성공한 조합을 적는다. 처음이면 한 장을 쓰고 true
+  _writeNote(matIds, resultId) {
+    if (this.isNoted(matIds)) return false;
+    this.engine.state.notebook.entries[this.noteKey(matIds)] = { mats: [...matIds], result: resultId };
+    this.engine.state.notebook.usedToday++;
+    return true;
+  }
+
+  // 적어 둔 조합 목록
+  getNotes() {
+    return Object.values(this.engine.state.notebook.entries);
+  }
+
+  // ═══ 상자의 연구 힌트 — 재료 하나는 이름으로, 다른 하나는 성질로만 알려 준다 ═══
+
+  chestItem(node) {
+    return this._rebuildItem('CRAFT_' + [...node.chest.recipe].sort().join('_'));
+  }
+
+  chestHint(node) {
+    const [hidden, named] = node.chest.recipe.map(id => this._rebuildItem(id));
+    const funcs = hidden.tags.functions || [];
+    return `${named.name} + ${funcs[0]} 성질이 ${funcs.length}겹인 ${(hidden.tags.forms || [])[0]} 재료`;
+  }
+
+  // 연 상자의 힌트 가운데 아직 풀지 못한 것
+  openHints() {
+    return this.engine.data.dungeonMap
+      .filter(n => n.chest && this.engine.state.dungeon.visitedChests.includes(n.id) && !this.isNoted(n.chest.recipe))
+      .map(n => ({ item: this.chestItem(n), hint: this.chestHint(n) }));
+  }
+
+  // ═══ 기기 시간 — economy.csv [machine_time]. 0일이면 바로 나온다 ═══
+
+  machineRule(equipmentId) {
+    return this.engine.balance.getRows('economy.csv', 'machine_time').find(row => row.machine === equipmentId)
+      || { days: 0, max_qty: 1 };
+  }
+
+  // 돌아가는 중이면 { matId, resultId, qty, daysLeft }
+  runningJob(equipmentId) {
+    return this.engine.state.machines[equipmentId] || null;
+  }
+
+  // Process a material. 시간이 걸리는 기기는 qty개까지 한 번에 걸고, 결과는 하루를 넘길 때 나온다
+  processMaterial(matId, equipmentId, qty = 1) {
     const mat = this.engine.data.materials.find(m => m.id === matId);
     if (!mat) return { success: false, reason: '재료를 찾을 수 없습니다.' };
     if (!this.engine.hasMaterial(matId)) return { success: false, reason: '재료가 부족합니다.' };
 
-    // Stamina cost
-    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_process'))) {
-      return { success: false, reason: '스태미나가 부족합니다.' };
-    }
+    const rule = this.machineRule(equipmentId);
+    if (this.runningJob(equipmentId)) return { success: false, reason: '아직 돌아가는 중이다. 끝나야 다시 걸 수 있다.' };
+    if (qty > rule.max_qty) return { success: false, reason: `한 번에 ${rule.max_qty}개까지 걸 수 있다.` };
+    if (this.engine.state.inventory[matId] < qty) return { success: false, reason: '재료가 부족합니다.' };
 
-    this.engine.removeMaterial(matId, 1);
+    this.engine.removeMaterial(matId, qty);
 
     // Look up processing result from data
     const procData = this.engine.data.processing;
     const key = `${matId}_${equipmentId}`;
     const procResult = procData ? procData[key] : null;
+
+    if (rule.days > 0) {
+      const resultId = procResult ? procResult.resultId : this.applyProcessingRules(mat, equipmentId).id;
+      this.engine.state.machines[equipmentId] = { matId, resultId, qty, daysLeft: rule.days };
+      return { success: true, pending: true, days: rule.days, input: mat.name, equipment: equipmentId, qty };
+    }
 
     if (procResult) {
       // Add result to inventory
@@ -207,10 +275,15 @@ class CraftingSystem {
     if (!this.engine.hasMaterial(matIdA)) return { success: false, reason: `${matA.name}이(가) 부족합니다.` };
     if (!this.engine.hasMaterial(matIdB)) return { success: false, reason: `${matB.name}이(가) 부족합니다.` };
 
-    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_combine'))) {
-      return { success: false, reason: '스태미나가 부족합니다.' };
-    }
+    if (!this.canResearch([matIdA, matIdB])) return { success: false, reason: this.NO_NOTE_TEXT };
 
+    const made = this._combineNow(matA, matB);
+    made.firstTime = this._writeNote([matIdA, matIdB], made.result.id);
+    return made;
+  }
+
+  _combineNow(matA, matB) {
+    const matIdA = matA.id, matIdB = matB.id;
     // Consume materials
     this.engine.removeMaterial(matIdA, 1);
     this.engine.removeMaterial(matIdB, 1);
@@ -641,9 +714,7 @@ class CraftingSystem {
       }
     }
 
-    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'crafting_combine'))) {
-      return { success: false, reason: '스태미나가 부족합니다.' };
-    }
+    if (!this.canResearch(recipe.materials)) return { success: false, reason: this.NO_NOTE_TEXT };
 
     // Consume materials
     for (const matId of recipe.materials) {
@@ -666,9 +737,11 @@ class CraftingSystem {
     }
 
     this.engine.addMaterial(recipe.resultId, 1);
-    return { success: true, result };
+    return { success: true, result, firstTime: this._writeNote(recipe.materials, recipe.resultId) };
   }
 }
+
+CraftingSystem.prototype.NO_NOTE_TEXT = '오늘 쓸 연구노트를 다 썼다. 이미 적어 둔 조합만 할 수 있다.';
 
 CraftingSystem.ELIXIR_LORE = {
   '흑': '니그레도 — 모든 작업은 검게 시작한다.',

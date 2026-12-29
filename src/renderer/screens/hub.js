@@ -79,7 +79,7 @@ module.exports = function (App) {
         <span class="loc">${s.year}년 ${s.month}월 ${s.day}일</span>
         <span>행동 <span class="ap">${s.ap}</span>/${s.apMax}</span>
         <span class="soul">영혼력 ${s.soulPower.toLocaleString()}</span>
-        <span class="stam">스태미나 ${s.stamina}/${s.maxStamina}</span>
+        <span class="stam">연구노트 ${this.crafting.notesLeft()}장</span>
         <span class="sigil">활성 印: <b>${sigNames.join(' · ') || '—'}</b></span>
         <span class="right">${s.month}월 · 30일까지 · 미궁 ${s.dungeon.maxFloorReached}층 도달</span>
       </div>
@@ -217,6 +217,17 @@ module.exports = function (App) {
     }
   };
 
+  // 밤사이 나온 결과: 돌리던 기기, 가공소
+  App.prototype._logOvernight = function (night) {
+    if (!night) return;
+    const MACHINES = { compressor: '압축기' };
+    for (const m of night.machines) this._hubAddLog(`${MACHINES[m.equipment] || m.equipment}가 멎었다. 열어 보니 ${m.name} ×${m.qty}.`);
+    const w = night.workshop;
+    if (!w) return;
+    if (w.made.length) this._hubAddLog(`가공소(${w.unit})가 밤새 만들어 두었다: ${w.made.join(', ')}.`);
+    if (w.skipped.length) this._hubAddLog(`가공소에 재료가 모자라 못 만든 것: ${w.skipped.join(', ')}.`, 'warn');
+  };
+
   // 하루 넘기기
   App.prototype.hubAdvanceDay = function () {
     const eng = this.engine;
@@ -224,16 +235,13 @@ module.exports = function (App) {
     eng.advanceDay();
     const s = eng.state;
     this._hubAddLog(`— ${prevMonth}월 ${prevDay}일을 마치고 ${s.month}월 ${s.day}일로. 행동 ${s.apMax} 회복.`, 'tag');
+    this._logOvernight(eng.takeOvernight());
 
     if (s.month !== prevMonth) {
       this._hubAddLog(`▣ ${prevMonth}월 월말 정산 — 다음 달로.`, 'tag');
       const report = eng.getMonthReport();
       if (report.maintenanceCost > 0) this._hubAddLog(`유지비 지출: 영혼력 -${report.maintenanceCost}`, 'warn');
       this._hubAddLog('시설 생산이 완료되었다.');
-      const wr = eng.takeWorkshopResults();
-      if (wr.length) {
-        this._hubAddLog(`가공소 자동 가공 ${wr.length}건.`);
-      }
       this._hubAddLog(`이번 달 활성 印: ${(s.activeSignals || []).map(n => eng.getSigilName(n)).join(' · ')}`, 'tag');
       const bankCheck = this.economy.checkBankruptcy();
       if (bankCheck.bankrupt) {

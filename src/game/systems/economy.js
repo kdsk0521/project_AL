@@ -153,19 +153,19 @@ class EconomySystem {
         fishery: '독물고기를 자동으로 수급할 수 있다.',
         greenhouse: '촉매초를 자동으로 수급할 수 있다.',
         expeditionHQ: '전멸 시 유실물 회수 + 탐사 보급.',
-        workshop: '유닛 배치 시 월말 자동 가공. 레벨↑ = 가공 횟수↑ + 장비 범위↑'
+        workshop: '유닛을 배치하면 매일 밤 맡긴 일을 한다. 레벨↑ = 맡길 수 있는 일↑'
       };
       return descs[key] || '';
     }
     const production = this.getProductionPerMonth(key, level);
-    return `Lv.${level} — 월 생산: ${production}`;
+    return key === 'workshop' ? `Lv.${level} — ${production}` : `Lv.${level} — 월 생산: ${production}`;
   }
 
   getProductionPerMonth(key, level) {
     const row = this.engine.balance.getRows('economy.csv', 'facility_production').find(r => r.facility === key);
     if (row) return `${this.engine.getMaterialName(row.material)} ×${row.qty_per_level * level}`;
     if (key === 'expeditionHQ') return `회수율 ${100 * this.engine.balance.num('economy.csv', 'facility_limits', 'expedition_recovery_per_level') * level}%`;
-    if (key === 'workshop') return `자동가공 ${level * this.engine.balance.num('economy.csv', 'workshop_auto', 'processes_per_level')}회/월 (Lv1:가마 | Lv2:+분쇄 | Lv3:+압축)`;
+    if (key === 'workshop') return `하룻밤에 맡긴 일 ${level * this.engine.balance.num('economy.csv', 'workshop_auto', 'processes_per_level')}개`;
     return '—';
   }
 

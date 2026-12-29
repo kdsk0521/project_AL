@@ -198,7 +198,7 @@ module.exports = function (App) {
       if (qty <= 0) continue;
       if (matId.startsWith('MAT_')) continue; // 원재료 제외
       const mat = this.engine.data.materials.find(m => m.id === matId);
-      if (!mat) continue;
+      if (!mat || (mat.category || '').startsWith('equipment_')) continue;
       const isHeal = (mat.effect && mat.effect.type === 'heal') ||
         (mat.category === 'consumable_potion') || (mat.category === 'consumable_food');
       if (isHeal) {

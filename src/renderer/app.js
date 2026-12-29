@@ -28,6 +28,7 @@ class App {
 
     // Dungeon needs a combat reference
     this.dungeon.combat = this.combat;
+    this.dungeon.crafting = this.crafting;
 
     // Screen FSM
     this.currentScreen = 'main_menu';
