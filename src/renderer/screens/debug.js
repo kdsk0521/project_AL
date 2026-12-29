@@ -14,7 +14,7 @@ module.exports = function (App) {
         this.print('── 디버그 명령어 ──', 'system');
         this.print('  /soul [양]       — 영혼력 추가 (기본 1000)', 'dim');
         this.print('  /mat [ID] [양]   — 재료 추가 (예: /mat MAT_HERB 10)', 'dim');
-        this.print('  /matall [양]     — 기초 재료 7종 전부 추가', 'dim');
+        this.print('  /matall [양]     — 기초 재료 8종 전부 추가', 'dim');
         this.print('  /stamina [양]    — 스태미나 추가 (기본 30)', 'dim');
         this.print('  /hp [양]         — 연금술사 HP 전회복', 'dim');
         this.print('  /healall         — 전 유닛 HP 전회복 + 기절 해제', 'dim');
@@ -44,9 +44,9 @@ module.exports = function (App) {
 
       case 'matall': {
         const qty = parseInt(arg1) || 20;
-        const basics = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE'];
+        const basics = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_CRYSTAL_BUTTERFLY'];
         for (const m of basics) this.engine.addMaterial(m, qty);
-        this.print('기초 재료 7종 각 +' + qty, 'success');
+        this.print('기초 재료 8종 각 +' + qty, 'success');
         break;
       }
 
@@ -79,15 +79,9 @@ module.exports = function (App) {
             const times = parseInt(arg1) || 1;
             for (let i = 0; i < times; i++) {
               unit.exp.combat += unit.level * 100;
-              const g = {
-                '요괴':{hp:5,atk:3,def:2,spd:2},'정령':{hp:5,atk:2,def:2,spd:2},
-                '인조':{hp:6,atk:2,def:3,spd:1},'야수':{hp:4,atk:2,def:1,spd:3},
-                '환상':{hp:3,atk:2,def:2,spd:2}
-              };
-              const gr = g[unit.category] || g['정령'];
               unit.level++;
-              unit.maxHp += gr.hp; unit.hp = unit.maxHp;
-              unit.atk += gr.atk; unit.def += gr.def; unit.spd += gr.spd; this.engine.refreshDefenseProfile(unit);
+              this.engine.refreshUnitStats(unit);
+              unit.hp = unit.maxHp;
             }
             this.print(unit.name + ' → Lv.' + unit.level + ' (ATK:' + unit.atk + ' DEF:' + unit.def + ' SPD:' + unit.spd + ')', 'success');
           }
@@ -106,6 +100,7 @@ module.exports = function (App) {
       case 'floor': {
         const floorNum = parseInt(arg1) || 15;
         this.engine.state.dungeon.maxFloorReached = floorNum;
+        this.engine.openStartFloorsUpTo(floorNum);
         this.print('최대 도달 층수 → ' + floorNum, 'success');
         break;
       }
@@ -140,13 +135,14 @@ module.exports = function (App) {
         this.engine.state.stamina = this.engine.state.maxStamina;
         this.engine.state.player.hp = this.engine.state.player.maxHp;
         this.engine.state.player.recoveryDays = 0;
-        const allMats = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_SPRING'];
+        const allMats = ['MAT_HERB','MAT_CATALYST_HERB','MAT_IRON_ORE','MAT_MAGIC_STONE','MAT_POISON_FISH','MAT_WATER','MAT_SLIME_CORE','MAT_SPRING','MAT_CRYSTAL_BUTTERFLY','MAT_LODESTONE_TOOTH'];
         for (const m of allMats) this.engine.addMaterial(m, 99);
         for (const u of this.engine.state.ownedUnits) {
           u.hp = u.maxHp; u.isKnockedOut = false; u.recoveryDays = 0;
         }
         this.engine.state.maxPartySize = 5;
         this.engine.state.dungeon.maxFloorReached = 15;
+        this.engine.openStartFloorsUpTo(15);
         this.print('★ GOD MODE ★ 영혼력+9999, 재료 99개, 전회복, 파티5인, 15층 해금', 'success');
         break;
       }

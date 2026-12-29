@@ -21,8 +21,9 @@ src/
 | 바꿀 것 | 파일 |
 |---|---|
 | 시작 자원, 가격, 시설 비용, 유지비, 스태미나 소모 | `economy.csv` |
-| 대분류 능력치, 보스, 슬라임, 드랍 확률 | `combat.csv` |
+| 유닛 기초 스탯(대분류·원소·인), 보스, 슬라임, 드랍 확률 | `combat.csv` |
 | 조교 행위 (해금 조건, 부위 배율) | `actions.csv` |
+| 헛도는 톱니바퀴 (능력치, 감기·튕기기 배율, 자철 톱니 개수) | `combat.csv`의 `[gear_scaling]`, `[gear_pattern]`, `[drop_rates]` |
 | 유닛 | `units.csv` |
 | 트레잇 / 트레잇 합성 | `traits.csv` / `traitSynthesis.csv` |
 | 합체 결과 인 | `fusion.csv` |
@@ -31,7 +32,7 @@ src/
 
 값이 빠지거나 글자가 들어가면 게임이 어느 표의 어느 칸인지 알려 주며 멈춘다.
 
-아직 게임이 읽지 않는 것: `partSignatures.csv`, `processing.csv`의 재료별 표.
+아직 게임이 읽지 않는 것: `partSignatures.csv`, `processing.csv`의 재료별 표, `units.csv`의 hp·atk·def·spd 칸(기초 스탯은 `combat.csv`의 계산식이 정한다).
 
 ## 새로 넣을 때
 
@@ -41,6 +42,7 @@ src/
 | 트레잇 | `balance/traits.csv`에 한 줄. 효과는 아래 이름을 쓰면 바로 작동 |
 | 성인 특성의 조교 반응 | `systems/trainingReactions.js`에 함수 하나 |
 | 게임 시스템 | `systems/`에 파일 + `systems/index.js`에 한 줄 |
+| 적 전용 몬스터 (영입 불가) | `systems/combat.js`의 `createMonster`에 id 추가, `data/dungeonMap.json`의 encounter에 그 id(`ENEMY_...`) |
 | 화면 | `screens/`에 파일 + `screens/index.js`에 두 줄 |
 | 공용 기본 기능 | `core/`에 파일 + `engine.js`의 PARTS에 한 줄 |
 

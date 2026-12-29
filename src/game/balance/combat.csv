@@ -1,35 +1,92 @@
 ; 전투 밸런스 표 — 게임이 이 파일을 직접 읽는다. 여기 숫자를 고치면 게임에 바로 반영된다.
 
-; === 대분류별 기초 스탯 ===
-; category: 대분류, base_hp/atk/def/spd: 기본값, growth_hp/atk/def/spd: 레벨업 성장치
+; === 기초 스탯 (유닛과 적이 같이 쓴다) ===
+; 체력 = base_hp + 레벨 × growth_hp. 레벨이 올리는 것은 체력뿐이다.
+; 공격·방어·속도 = 대분류 기본값 + 아래 [stat_tags]의 주 원소·부 원소·인 보정. 나머지는 장비가 올린다.
 [category_stats]
-category,base_hp,base_atk,base_def,base_spd,growth_hp,growth_atk,growth_def,growth_spd
-요괴,100,18,12,12,5,3,2,2
-정령,100,14,14,14,5,2,2,2
-인조,120,14,18,8,6,2,3,1
-야수,80,14,8,18,4,2,1,3
-환상,70,10,10,10,3,2,2,2
+category,base_hp,base_atk,base_def,base_spd,growth_hp
+요괴,100,18,12,12,5
+정령,100,14,14,12,5
+인조,120,14,18,8,6
+야수,80,14,8,18,4
+환상,70,10,10,10,3
 
-; === 보스 스탯 ===
-; def_physical / def_other / def_own: 물리 내성, 나머지 원소 내성, 자기 원소 내성
+; tag: 원소 이름, 또는 인 번호 (1 백양, 2 금우, 3 거해, 4 처녀, 5 천갈, 6 쌍어, 7 염)
+[stat_tags]
+kind,tag,atk,def,spd
+주원소,열,2,0,0
+주원소,위,0,2,0
+주원소,동,0,0,2
+주원소,광,1,0,1
+주원소,식,1,1,0
+부원소,열,1,0,0
+부원소,광,1,0,0
+부원소,위,0,1,0
+부원소,식,0,1,0
+부원소,동,0,0,1
+인,1,1,-1,0
+인,2,0,1,-1
+인,3,0,-1,1
+인,5,1,0,-1
+인,6,-1,0,1
+인,7,-1,1,0
+
+; === 원소 내성 ===
+; 물리 내성 = 방어. 원소 내성 = 방어 + 아래 값 (주·부 원소가 아니면 방어 그대로)
+[element_resist]
+primary,12
+secondary,5
+
+; === 슬라임 ===
+; 요괴 기본 스탯(위 표)에 더한다. floor_from: 이 층부터 적용
+; bonus: 공격·방어에 더하는 값 = 그 층에서 플레이어가 낄 만한 장비 수치 (티어 1 = 9, 2 = 13, 3 = 17)
+; hp_rate: 체력 배수. 파티 인원(5층까지 2명, 10층까지 3명, 그 뒤 4명)에 맞춘 값
+; 목표: 2~3라운드
+[slime_stats]
+floor_from,bonus,hp_rate
+1,0,0.5
+4,9,0.5
+6,9,0.75
+8,13,0.75
+11,13,1
+12,17,1
+
+; 슬라임 레벨 = 층 + level_offset (보스도 같다)
+[slime_level]
+level_offset,2
+
+; === 보스 ===
+; 스탯은 슬라임과 같은 식. bonus는 [slime_stats]의 그 층 값을 쓰고, 아래만 다르다
+; hp_rate: 체력 배수, atk_extra: 추가 공격
 ; gimmick: split=체력 절반에서 분열, elementShift=라운드마다 내성 변화 (여러 개는 +)
+; 목표: 8~12라운드. 층을 내려온 뒤에는 물약이 있어야 안정적으로 이긴다
 [boss_stats]
-floor,id,name,level,hp,atk,def,spd,element,def_physical,def_other,def_own,gimmick
-5,BOSS_GIANT_SLIME,거대 슬라임,8,200,22,15,6,,20,8,8,
-10,BOSS_MUTANT_SLIME,변이 슬라임,16,400,35,25,10,식,30,15,20,split
-15,BOSS_BERSERK_SLIME,폭주 슬라임,24,700,50,35,14,동,40,25,30,split+elementShift
+floor,id,name,hp_rate,atk_extra,element,gimmick
+5,BOSS_GIANT_SLIME,거대 슬라임,2.2,0,,
+10,BOSS_MUTANT_SLIME,변이 슬라임,2.3,14,식,split
+15,BOSS_BERSERK_SLIME,폭주 슬라임,2.6,34,동,split+elementShift
 
-; === 슬라임 스케일링 ===
-; floor별 기본 슬라임 스탯
-[slime_scaling]
+; === 헛도는 톱니바퀴 (적 전용, 기관부) ===
+; 목표: 평균 3~4라운드, 튕기는 한 방이 유닛 체력의 30%쯤
+; 능력치 = base + 층 x per_floor. def_other: 자(磁)를 뺀 나머지 원소 내성, own_element_add: 자 내성 = 방어 + 이 값
+[gear_scaling]
 base_hp,30
 hp_per_floor,8
-base_atk,5
-atk_per_floor,2
-base_def,3
+base_atk,24
+atk_per_floor,3
+base_def,10
 def_per_floor,1
-base_spd,4
-spd_per_floor,1
+base_spd,6
+spd_per_floor,0
+def_other,4
+own_element_add,12
+
+; 튕기는 라운드 / 감는 라운드를 번갈아 반복한다 (감는 동안은 때리지 않는다)
+; closed_damage_mult / open_damage_mult: 튕길 때 / 감을 때 받는 피해 배율 (던지는 물약 포함), release_mult: 튕길 때 주는 피해 배율
+[gear_pattern]
+closed_damage_mult,0.25
+open_damage_mult,1
+release_mult,3
 
 ; === AP 시스템 ===
 [ap_system]
@@ -49,10 +106,12 @@ min_damage,1
 [drop_rates]
 unit_main_drop_rate,0.6
 unit_bonus_drop_rate,0.25
-unit_slime_chance,0.15
+; boss_spring_qty: 보스를 잡을 때마다 확정으로 주는 스프링 개수 (압축기에 1개 필요)
 boss_spring_qty,1
 boss_slime_qty_min,5
 boss_slime_qty_max,8
+gear_tooth_qty_min,1
+gear_tooth_qty_max,2
 
 ; === 커맨더 시스템 ===
 [commander]

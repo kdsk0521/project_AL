@@ -6,8 +6,6 @@ class NewGamePart {
   newGame() {
     const start = key => this.balance.num('economy.csv', 'starting_resources', key);
     this.state = {
-      basicGearCounted: true, // 저장 파일 표시: 기초 장비 수치가 능력치에 들어가 있음 (saves.js)
-
       // Time
       month: 1,
       day: 1,
@@ -46,7 +44,7 @@ class NewGamePart {
       // Units owned by player
       ownedUnits: [],
 
-      // Party (player + up to 3 units)
+      // Party (유닛만 센다. 연금술사는 지휘만 한다)
       party: [], // array of unit instance IDs
       maxPartySize: this.balance.num('economy.csv', 'party', 'initial_size'),
 
@@ -177,8 +175,10 @@ class NewGamePart {
       // Dungeon progress
       dungeon: {
         maxFloorReached: 0,
+        startFloors: [1],     // 탐사를 시작할 수 있는 층. 보스를 잡으면 그다음 층이 열린다
         currentFloor: null,
         currentNode: null,
+        previousNode: null,   // 바로 전에 있던 노드 (보스에게서 도망치면 여기로 물러난다)
         inDungeon: false,
         collectedThisRun: [], // materials collected
         bossesDefeated: [],   // boss IDs defeated

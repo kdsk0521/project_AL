@@ -164,7 +164,7 @@ module.exports = function (App) {
         } else {
           if (u.assignedFacility) { this._renderRosterDetail('시설 배치 중 — 시설에서 해제 후 편성 가능.'); return; }
           if (u.isKnockedOut) { this._renderRosterDetail('기절 상태는 편성할 수 없다.'); return; }
-          if (s.party.length >= s.maxPartySize - 1) { this._renderRosterDetail(`파티가 가득 찼다. (최대 ${s.maxPartySize - 1}유닛 + 연금술사)`); return; }
+          if (s.party.length >= s.maxPartySize) { this._renderRosterDetail(`파티가 가득 찼다. (최대 유닛 ${s.maxPartySize}체, 연금술사는 따로)`); return; }
           this.unit.joinParty(u);
         }
         this._renderRoster();

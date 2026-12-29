@@ -190,7 +190,8 @@ module.exports = function (App) {
         ['MAT_HERB', '\uc57d\ucd08'], ['MAT_CATALYST_HERB', '\ucd09\ub9e4\ucd08'],
         ['MAT_IRON_ORE', '\ucca0\uad11\uc11d'], ['MAT_MAGIC_STONE', '\ub9c8\ub825\uc11d'],
         ['MAT_POISON_FISH', '\ub3c5\ubb3c\uace0\uae30'], ['MAT_WATER', '\ubb3c'],
-        ['MAT_SLIME_CORE', '\uc2ac\ub77c\uc784\ud575'], ['MAT_SPRING', '\uc2a4\ud504\ub9c1']
+        ['MAT_SLIME_CORE', '\uc2ac\ub77c\uc784\ud575'], ['MAT_SPRING', '\uc2a4\ud504\ub9c1'],
+        ['MAT_CRYSTAL_BUTTERFLY', '수정나비'], ['MAT_LODESTONE_TOOTH', '자철 톱니']
       ];
       var lines = keyMats
         .filter(function (e) { return (inv[e[0]] || 0) > 0; })

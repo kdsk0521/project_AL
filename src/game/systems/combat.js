@@ -54,6 +54,7 @@ class CombatSystem {
       // Preserve special flags
       isBoss: unit.isBoss || false,
       isSlime: unit.isSlime || false,
+      isGear: unit.isGear || false,
       canSplit: unit.canSplit || false,
       elementShift: unit.elementShift || false
     };
@@ -75,6 +76,7 @@ class CombatSystem {
         u.ap = u.maxAp;
         if (!u._spCache) u._spCache = CS.collect(this._unitBridges(u));
         CS.roundStart(u, log);
+        if (u.isGear) this._stepGear(u, log);
       }
     }
 
@@ -166,6 +168,12 @@ class CombatSystem {
     for (const unit of team) {
       if (unit.isKO) continue;
       let ap = unit.ap;
+
+      // 헛도는 톱니바퀴: 성격도 판단도 없이 정해진 차례대로만 움직인다
+      if (unit.isGear) {
+        if (ap > 0 && !unit.exposed) actions.push(this._gearRelease(unit, aliveOpponents));
+        continue;
+      }
 
       while (ap > 0) {
         const action = this.chooseAction(unit, aliveOpponents, ap);
@@ -374,7 +382,7 @@ class CombatSystem {
       critAdd: add(atk, '크리티컬'),
       defMult: mult(def, 'DEF') * mult(def, 'defense.' + element) * mult(def, '전체'),
       evasion: Math.min(cap('max_evasion'), add(def, '회피')),
-      damageRate: 1 - reduction // 속성 방어가 음수(약점)면 피해가 늘어난다
+      damageRate: (1 - reduction) * this._gearDamageMult(target) // 속성 방어가 음수(약점)면 피해가 늘어난다
     };
   }
 
@@ -491,18 +499,29 @@ class CombatSystem {
       return drops;
     }
 
+    // 톱니바퀴만 자철 톱니를 준다
+    if (enemy.isGear) {
+      const min = rate('gear_tooth_qty_min'), max = rate('gear_tooth_qty_max');
+      drops.push({ id: 'MAT_LODESTONE_TOOTH', qty: min + Math.floor(Math.random() * (max - min + 1)), name: '자철 톱니' });
+      return drops;
+    }
+
     // Unit drops — based on element affinity (구역별 드랍 테이블)
     // Primary element determines main drop, secondary gives chance for bonus
     const elementDrops = {
       '열': ['MAT_MAGIC_STONE', 'MAT_IRON_ORE'],       // 석굴/기관부 계열
       '위': ['MAT_IRON_ORE', 'MAT_MAGIC_STONE'],       // 석굴/결빙 계열
-      '동': ['MAT_SLIME_CORE', 'MAT_WATER'],            // 수계/기관부 계열
-      '광': ['MAT_POISON_FISH', 'MAT_WATER'],            // 수계 계열
+      '동': ['MAT_WATER'],                              // 수계/기관부 계열 (동 원소인 슬라임핵은 슬라임만 준다)
+      '광': ['MAT_CRYSTAL_BUTTERFLY', 'MAT_WATER'],      // 빛이 새는 자리
+      '자': ['MAT_POISON_FISH', 'MAT_WATER'],            // 수계 계열
       '식': ['MAT_HERB', 'MAT_CATALYST_HERB']            // 독림 계열
     };
 
-    // Main drop (60% chance) — based on primary element
-    const mainPool = elementDrops[enemy.primaryElement] || ['MAT_SLIME_CORE'];
+    // 슬라임핵은 넣지 않는다 — 오직 슬라임만 준다
+    const allT1 = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_WATER', 'MAT_CRYSTAL_BUTTERFLY'];
+
+    // Main drop (60% chance) — based on primary element (전투 유닛에서는 element 칸)
+    const mainPool = elementDrops[enemy.element] || allT1;
     if (Math.random() < rate('unit_main_drop_rate')) {
       const pick = mainPool[Math.floor(Math.random() * mainPool.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
@@ -510,14 +529,8 @@ class CombatSystem {
 
     // Bonus drop (25% chance) — random from all Tier 1
     if (Math.random() < rate('unit_bonus_drop_rate')) {
-      const allT1 = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_WATER', 'MAT_SLIME_CORE'];
       const pick = allT1[Math.floor(Math.random() * allT1.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
-    }
-
-    // Slime core always has a small chance (15%) from any unit combat
-    if (Math.random() < rate('unit_slime_chance')) {
-      drops.push({ id: 'MAT_SLIME_CORE', qty: 1, name: '슬라임핵' });
     }
 
     return drops;
@@ -538,9 +551,10 @@ class CombatSystem {
     if (type === 'damage') {
       const target = this.battleState.enemies.find(u => !u.isKO);
       if (!target) return { kind: 'none' };
-      target.hp = Math.max(0, target.hp - value);
+      const dealt = Math.floor(value * this._gearDamageMult(target));
+      target.hp = Math.max(0, target.hp - dealt);
       if (target.hp <= 0) target.isKO = true;
-      return { kind: 'damage', target, value, ko: target.isKO };
+      return { kind: 'damage', target, value: dealt, ko: target.isKO };
     }
     return { kind: 'other' };
   }
@@ -561,23 +575,22 @@ class CombatSystem {
   // Create enemy unit for dungeon encounter
   createEnemyFromDef(unitDef, levelScale = 0) {
     const level = unitDef.level + levelScale;
-    const stats = this.engine.categoryStats(unitDef.category, '요괴');
-    const base = { hp: stats.base_hp, atk: stats.base_atk, def: stats.base_def, spd: stats.base_spd };
+    const stats = this.engine.unitBaseStats({ ...unitDef, level });
 
     return {
       unitId: unitDef.id,
       name: unitDef.name,
       level,
-      hp: base.hp + level * 4,
-      maxHp: base.hp + level * 4,
-      atk: base.atk + level * 2,
-      def: base.def + level * 2,
-      spd: base.spd + level * 2,
+      hp: stats.hp,
+      maxHp: stats.hp,
+      atk: stats.atk,
+      def: stats.def,
+      spd: stats.spd,
       traits: unitDef.combatTraits || [],
       personalityTraits: unitDef.personalityTraits || [],
       primaryElement: unitDef.primaryElement,
       category: unitDef.category,
-      defenseProfile: this.engine.calcDefenseProfile(unitDef, base.def + level * 2),
+      defenseProfile: this.engine.calcDefenseProfile(unitDef, stats.def),
       sigil: unitDef.sigil,
       acquisition: unitDef.acquisition
     };
@@ -588,15 +601,57 @@ class CombatSystem {
     return this.engine.levelUpIfReady(unit);
   }
 
+  // 슬라임류 능력치 = 요괴 기본 스탯 + 층 보너스 (combat.csv [slime_stats])
+  _slimeStats(floor, element = null) {
+    const row = this.engine.balance.getRows('combat.csv', 'slime_stats').filter(r => r.floor_from <= floor).pop();
+    const level = floor + this.engine.balance.num('combat.csv', 'slime_level', 'level_offset');
+    const base = this.engine.unitBaseStats({ category: '요괴', level });
+    const def = base.def + row.bonus;
+    return {
+      level,
+      baseHp: base.hp,
+      hpRate: row.hp_rate,
+      atk: base.atk + row.bonus,
+      def,
+      spd: base.spd,
+      defenseProfile: this.engine.calcDefenseProfile({ primaryElement: element }, def)
+    };
+  }
+
   // Create slime enemy (non-negotiable)
   createSlime(floor) {
-    const level = 2 + floor;
-    const n = key => this.engine.balance.num('combat.csv', 'slime_scaling', key);
-    const at = stat => n(`base_${stat}`) + floor * n(`${stat}_per_floor`);
+    const { baseHp, hpRate, ...stats } = this._slimeStats(floor);
+    const hp = Math.round(baseHp * hpRate);
     return {
       unitId: 'ENEMY_SLIME',
       name: '슬라임',
-      level,
+      hp,
+      maxHp: hp,
+      ...stats,
+      traits: [],
+      personalityTraits: [],
+      primaryElement: null,
+      category: '요괴',
+      isSlime: true
+    };
+  }
+
+  // 적 전용 몬스터 (교섭·영입 불가). 미궁 지도의 encounter에 이 id를 적으면 나온다
+  createMonster(id, floor) {
+    if (id === 'ENEMY_GEAR') return this.createGear(floor);
+    return this.createSlime(floor);
+  }
+
+  // 헛도는 톱니바퀴 — 대연성기에서 떨어져 나온 부품. 능력치 = combat.csv [gear_scaling]
+  createGear(floor) {
+    const n = key => this.engine.balance.num('combat.csv', 'gear_scaling', key);
+    const at = stat => n(`base_${stat}`) + floor * n(`${stat}_per_floor`);
+    const defenseProfile = { physical: at('def'), 자: at('def') + n('own_element_add') };
+    for (const el of ['열', '위', '동', '광', '식']) defenseProfile[el] = n('def_other');
+    return {
+      unitId: 'ENEMY_GEAR',
+      name: '헛도는 톱니바퀴',
+      level: 2 + floor,
       hp: at('hp'),
       maxHp: at('hp'),
       atk: at('atk'),
@@ -604,36 +659,58 @@ class CombatSystem {
       spd: at('spd'),
       traits: [],
       personalityTraits: [],
-      primaryElement: null,
-      category: '요괴',
-      defenseProfile: { physical: 3 + floor, 열: 3, 위: 3, 동: 3, 광: 3, 식: 3 },
-      isSlime: true
+      primaryElement: '자',
+      category: '인조',
+      defenseProfile,
+      isGear: true
     };
   }
 
-  // Create boss enemy
-  // 능력치 = combat.csv [boss_stats]
+  // 한 라운드는 튕기고(이빨이 닫혀 단단하다), 다음 라운드는 감는다(때리지 않고 속이 드러난다). 이 순서는 바뀌지 않는다
+  _stepGear(gear, log) {
+    gear.exposed = gear.exposed === undefined ? false : !gear.exposed;
+    log.push({
+      type: 'system',
+      text: gear.exposed
+        ? `끼릭, 끼릭. ${gear.name}가 감긴다. 벌어진 이빨 사이로 속이 드러난다. (지금은 때리는 대로 들어간다. 다음 라운드에 튕긴다)`
+        : `소리가 뚝 멎는다. ${gear.name}의 이빨이 맞물려 닫힌다. (받는 피해 감소)`
+    });
+  }
+
+  _gearRelease(gear, opponents) {
+    const action = this.executeBasicAttack(gear, this._chooseTarget(gear, opponents));
+    action.damage = Math.floor(action.damage * this.engine.balance.num('combat.csv', 'gear_pattern', 'release_mult'));
+    action.logEntry = {
+      type: 'skill',
+      text: action.missed
+        ? `${gear.name}가 튕겨 나간다 → ${action.target.name}이(가) 피했다`
+        : `${gear.name}가 튕겨 나간다 → ${action.target.name}에게 ${action.damage} 데미지`
+    };
+    return action;
+  }
+
+  _gearDamageMult(target) {
+    if (!target.isGear) return 1;
+    return this.engine.balance.num('combat.csv', 'gear_pattern', target.exposed ? 'open_damage_mult' : 'closed_damage_mult');
+  }
+
+  // Create boss enemy — 슬라임과 같은 식 + combat.csv [boss_stats]
   createBoss(floor) {
     const row = this.engine.balance.getRows('combat.csv', 'boss_stats').find(r => r.floor === floor);
     if (!row) return this.createSlime(floor); // 표에 없는 층은 일반 슬라임
-    const defenseProfile = { physical: row.def_physical };
-    for (const el of ['열', '위', '동', '광', '식']) {
-      defenseProfile[el] = el === row.element ? row.def_own : row.def_other;
-    }
+    const { baseHp, hpRate, ...stats } = this._slimeStats(floor, row.element);
+    const hp = Math.round(baseHp * row.hp_rate);
     const boss = {
       unitId: row.id,
       name: row.name,
-      level: row.level,
-      hp: row.hp,
-      maxHp: row.hp,
-      atk: row.atk,
-      def: row.def,
-      spd: row.spd,
+      hp,
+      maxHp: hp,
+      ...stats,
+      atk: stats.atk + row.atk_extra,
       traits: [],
       personalityTraits: [],
       primaryElement: row.element,
       category: '요괴',
-      defenseProfile,
       isBoss: true,
       isSlime: true
     };

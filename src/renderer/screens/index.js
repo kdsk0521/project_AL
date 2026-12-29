@@ -44,6 +44,7 @@ const handlers = {
   crafting_process_eq: 'handleCraftingProcessEq',
   crafting_combine:    'handleCraftingCombine',
   crafting_combine_b:  'handleCraftingCombineB',
+  spring_confirm:      'handleSpringConfirm',
   craft_result:        'handleCraftResult',
   recipe_list:         'handleRecipeList',
   unit_management:     'handleUnitManagement',

@@ -21,8 +21,10 @@ class CalendarPart {
       player.recoveryDays--;
     }
 
-    // Recover knocked out units
+    // 유닛도 하루가 지나면 체력이 찬다 (기절해 있는 동안에도 차오른다)
+    const unitHeal = this.balance.num('economy.csv', 'recovery', 'daily_unit_heal_ratio');
     for (const unit of this.state.ownedUnits) {
+      unit.hp = Math.min(unit.maxHp, unit.hp + Math.floor(unit.maxHp * unitHeal));
       if (unit.recoveryDays > 0) {
         unit.recoveryDays--;
         if (unit.recoveryDays <= 0) {
@@ -116,7 +118,7 @@ class CalendarPart {
   processWorkshopAuto(level) {
     const results = [];
     const maxProcesses = level * this.balance.num('economy.csv', 'workshop_auto', 'processes_per_level');
-    const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE'];
+    const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE', 'MAT_CRYSTAL_BUTTERFLY', 'MAT_LODESTONE_TOOTH'];
 
     // Lv1: 가마만, Lv2: 가마+분쇄, Lv3: 가마+분쇄+압축
     const availEquip = ['furnace'];

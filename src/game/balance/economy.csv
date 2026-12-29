@@ -102,6 +102,7 @@ facility,material,qty_per_level
 well,MAT_WATER,3
 slimeFarm,MAT_SLIME_CORE,2
 fishery,MAT_POISON_FISH,2
+butterflyFarm,MAT_CRYSTAL_BUTTERFLY,2
 greenhouse,MAT_CATALYST_HERB,2
 
 [workshop_auto]
@@ -149,6 +150,7 @@ unit_socialize,1
 ; === 회복 ===
 [recovery]
 daily_player_heal_ratio,0.3
+daily_unit_heal_ratio,0.3
 rest_node_heal_ratio,0.3
 ko_recovery_days,3
 player_injury_recovery_days,3

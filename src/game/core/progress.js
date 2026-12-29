@@ -60,7 +60,35 @@ class ProgressPart {
   recordBossClear(floor) {
     const flag = { 5: 'firstBossDefeated', 10: 'floor10Cleared', 15: 'floor15Cleared' }[floor];
     if (flag) this.state.milestones[flag] = true;
-    return this.checkMilestones();
+    const rewards = this.checkMilestones();
+    if (this.openStartFloor(floor + 1)) rewards.push(`이제 미궁 ${floor + 1}층부터 탐사를 시작할 수 있다.`);
+    return rewards;
+  }
+
+  // 탐사를 시작할 수 있는 층 목록. 1층과, 보스가 있는 층의 바로 다음 층이다 (미궁 지도에서 읽는다)
+  // 결과: [{ floor: 층, bossFloor: 잡아야 하는 보스의 층(1층은 null), open: 열렸는지 }]
+  getStartFloors() {
+    const map = this.data.dungeonMap;
+    const list = [{ floor: 1, bossFloor: null, open: true }];
+    for (const boss of map.filter(n => n.type === 'boss')) {
+      const next = boss.floor + 1;
+      if (!map.some(n => n.floor === next)) continue; // 마지막 층의 보스
+      list.push({ floor: next, bossFloor: boss.floor, open: this.state.dungeon.startFloors.includes(next) });
+    }
+    return list;
+  }
+
+  // 시작 층을 연다. 시작 층이 아니거나 이미 열려 있으면 false
+  openStartFloor(floor) {
+    const start = this.getStartFloors().find(s => s.floor === floor);
+    if (!start || start.open) return false;
+    this.state.dungeon.startFloors.push(floor);
+    return true;
+  }
+
+  // 이 층까지 내려간 것으로 보고 시작 층을 모두 연다 (예전 저장, 디버그용)
+  openStartFloorsUpTo(floor) {
+    for (const s of this.getStartFloors()) if (s.floor <= floor) this.openStartFloor(s.floor);
   }
 
   // Check and apply milestone rewards (call after boss defeat, crafting, etc.)
