@@ -46,7 +46,7 @@ UNIT_TWIN_SERPENT,쌍두사,26,6,쌍어(雙魚),요괴,위,동,조우,152,70,64,
 UNIT_FATE_WEAVER,인과의 직공,35,6,쌍어(雙魚),환상,광,위,합체전용,140,80,80,80,CT_CAUSAL_THREAD;CT_FATE_EDIT,PT_TRANSCENDENT,AT_DELAYED_REFLECTION,,실을 짜는 여성형. 손가락 사이로 빛나는 실이 주변 사물/존재에 연결됨. 형태가 간헐적으로 실 다발로 해체
 UNIT_ECHO_MERMAID,잔향의 인어,44,6,쌍어(雙魚),정령,동,열,조우(희귀),188,102,102,102,CT_ECHO;CT_REQUIEM,PT_SELF_SACRIFICE,AT_ECHO_SENSITIVITY,23~28층 심층 수계,하반신이 물로 이루어진 인어형 여성. 노래하면 주변 공기가 진동. 아름답지만 만지면 손이 스며들 것 같은 불안감
 UNIT_SALT_SLIME,조는 나트론 병정,3,7,염(鹽),요괴,동,위,기초풀,106,24,18,18,CT_CRYSTALLIZE,PT_AIRHEAD,AT_SLOW_CONSTITUTION,1~4층 석굴 구역,하얀 결정질 성인 여성형. 피부가 소금처럼 거칠고/ 선 채로 자주 존다. 습기에 약해서 비 오는 날 움츠러듦
-UNIT_STONE_MAIDEN,석상 소녀,10,7,염(鹽),인조,위,동,기초풀,140,34,38,28,CT_PETRIFY,PT_EXPRESSIONLESS,AT_PETRIFY_SENSE,,돌로 만들어진 성인 여성형. 관절만 유연하고 나머지는 석재 질감. 표정 변화가 극도로 미세
+UNIT_STONE_MAIDEN,충전 중인 석상,10,7,염(鹽),인조,위,동,기초풀,140,34,38,28,CT_PETRIFY,PT_EXPRESSIONLESS,AT_PETRIFY_SENSE,,돌로 만들어진 성인 여성형. 관절만 유연하고 나머지는 석재 질감. 표정 변화가 극도로 미세
 UNIT_FOSSIL_LIZARD,화석 도마뱀,15,7,염(鹽),야수,열,식,조우,110,44,38,48,CT_FOSSIL_ARMOR,PT_RESIGNED,AT_RESIDUAL_SENSE,5~9층 석굴 심부,화석 무늬가 몸에 새겨진 도마뱀 꼬리의 성인 여성. 피부가 건조하고 갈라져 있으며/ 체온이 낮음
 UNIT_SALT_FLOWER,소금꽃,21,7,염(鹽),정령,광,동,조우,142,56,56,56,CT_CRYSTAL_REFLECT,PT_INTROVERTED_2,AT_CRYSTAL_GROWTH,8~13층 결빙 구역 (소금 동굴),소금 결정이 꽃처럼 피어난 형태의 성인 여성형. 햇빛에 반짝이고/ 만지면 따끔함
 UNIT_MUMMY_SHRINE_MAIDEN,미이라 무녀,27,7,염(鹽),요괴,식,열,조우,154,72,66,66,CT_PRESERVE;CT_SEAL_BIND,PT_ENLIGHTENED,AT_SEAL_RELEASE,13~18층 기관부,붕대로 전신을 감은 여성형. 틈새로 보이는 피부는 건조하고 보존 처리됨. 눈만 빛남
