@@ -121,13 +121,13 @@ class GameDataPart {
           primaryElement: row.primaryElement || null,
           secondaryElement: row.secondaryElement || null,
           acquisition: row.acquisition || null,
+          baseStats: { hp: row.hp, atk: row.atk, def: row.def, spd: row.spd },
           combatTraits: (row.combatTraits || '').split(';').filter(Boolean).map(id => ({ id })),
           personalityTraits: (row.personalityTraits || '').split(';').filter(Boolean).map(id => ({ id })),
           adultTrait: row.adultTrait ? { id: row.adultTrait } : null,
           habitat: row.habitat || '',
           appearance: row.appearance || ''
         };
-        unit.baseStats = this.unitBaseStats(unit); // units.csv의 hp·atk·def·spd 칸은 쓰지 않는다
         result.push(unit);
       }
       return result.length > 0 ? result : null;

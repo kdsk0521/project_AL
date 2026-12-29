@@ -21,7 +21,7 @@ src/
 | 바꿀 것 | 파일 |
 |---|---|
 | 시작 자원, 가격, 시설 비용, 유지비, 스태미나 소모 | `economy.csv` |
-| 유닛 기초 스탯(대분류·원소·인), 보스, 슬라임, 드랍 확률 | `combat.csv` |
+| 대분류 능력치, 보스, 슬라임, 드랍 확률 | `combat.csv` |
 | 조교 행위 (해금 조건, 부위 배율) | `actions.csv` |
 | 유닛 | `units.csv` |
 | 트레잇 / 트레잇 합성 | `traits.csv` / `traitSynthesis.csv` |
@@ -31,7 +31,7 @@ src/
 
 값이 빠지거나 글자가 들어가면 게임이 어느 표의 어느 칸인지 알려 주며 멈춘다.
 
-아직 게임이 읽지 않는 것: `partSignatures.csv`, `processing.csv`의 재료별 표, `units.csv`의 hp·atk·def·spd 칸(기초 스탯은 `combat.csv`의 계산식이 정한다).
+아직 게임이 읽지 않는 것: `partSignatures.csv`, `processing.csv`의 재료별 표.
 
 ## 새로 넣을 때
 

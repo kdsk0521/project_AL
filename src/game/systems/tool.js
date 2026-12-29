@@ -17,7 +17,7 @@ class ToolSystem {
 
   // 부품 등급 = 태그 개수 ÷ 태그 종류 (버림)
   partTier(part) {
-    return this.tagDensity(part.tags || []);
+    return this.engine.partTierFromTags(part.tags);
   }
 
   tagDensity(tags) {
@@ -31,6 +31,11 @@ class ToolSystem {
     return [...list(tags.functions, tags.function), ...list(tags.elements, tags.element)];
   }
 
+  // 이미 최고 등급인 부품인지
+  isMaxTier(part) {
+    return this.partTier(part) >= this.engine.balance.num('economy.csv', 'tool_parts', 'max_tier');
+  }
+
   // 아이템 1개를 부품에 투입
   upgradePart(toolKey, partIdx, material) {
     this.engine.removeMaterial(material.id, 1);
@@ -39,7 +44,8 @@ class ToolSystem {
     if (!part.tags) part.tags = [];
     const beforeTier = this.partTier(part);
     part.tags.push(...added);
-    return { part, added, beforeTier, afterTier: this.partTier(part), inputTier: this.tagDensity(added) };
+    part.tier = this.partTier(part);
+    return { part, added, beforeTier, afterTier: part.tier, inputTier: this.tagDensity(added) };
   }
 
   resetCost(toolKey, partIdx) {

@@ -31,13 +31,30 @@ class SavesPart {
         this.state = JSON.parse(saveData);
         this.ensureV2State();
         this.resetItemList();
-        this.state.ownedUnits.forEach(u => this.refreshUnitStats(u)); // 예전 세이브의 능력치를 지금 계산식으로 맞춘다
+        this.upgradeOldSave();
         return true;
       }
       return false;
     } catch(e) {
       return false;
     }
+  }
+
+  // 예전 저장 파일을 지금 규칙에 맞춘다
+  upgradeOldSave() {
+    this.refreshPartTiers();
+    for (const unit of this.state.ownedUnits) {
+      // 기초 무기·방어구에 수치가 생기기 전에 입힌 장비는 한 번만 더해 준다
+      if (!this.state.basicGearCounted) {
+        for (const id of Object.values(unit.equipment || {})) {
+          if (id !== 'ITEM_BASIC_WEAPON' && id !== 'ITEM_BASIC_ARMOR') continue;
+          const { type, value } = this.data.materials.find(m => m.id === id).effect;
+          unit[type === 'atkUp' ? 'atk' : 'def'] += value;
+        }
+      }
+      this.refreshDefenseProfile(unit);
+    }
+    this.state.basicGearCounted = true;
   }
 
   // Auto save (slot 0)

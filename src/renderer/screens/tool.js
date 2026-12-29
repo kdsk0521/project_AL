@@ -242,6 +242,11 @@ module.exports = function (App) {
       return;
     }
 
+    if (this.tool.isMaxTier(this.tool.getTool(this._selectedToolKey).parts[this._selectedPartIdx || 0])) {
+      this.print('이 부품은 이미 최고 등급입니다.', 'dim');
+      return;
+    }
+
     var up = this.tool.upgradePart(this._selectedToolKey, this._selectedPartIdx || 0, mat);
     var part = up.part;
 

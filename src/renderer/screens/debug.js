@@ -79,9 +79,15 @@ module.exports = function (App) {
             const times = parseInt(arg1) || 1;
             for (let i = 0; i < times; i++) {
               unit.exp.combat += unit.level * 100;
+              const g = {
+                '요괴':{hp:5,atk:3,def:2,spd:2},'정령':{hp:5,atk:2,def:2,spd:2},
+                '인조':{hp:6,atk:2,def:3,spd:1},'야수':{hp:4,atk:2,def:1,spd:3},
+                '환상':{hp:3,atk:2,def:2,spd:2}
+              };
+              const gr = g[unit.category] || g['정령'];
               unit.level++;
-              this.engine.refreshUnitStats(unit);
-              unit.hp = unit.maxHp;
+              unit.maxHp += gr.hp; unit.hp = unit.maxHp;
+              unit.atk += gr.atk; unit.def += gr.def; unit.spd += gr.spd; this.engine.refreshDefenseProfile(unit);
             }
             this.print(unit.name + ' → Lv.' + unit.level + ' (ATK:' + unit.atk + ' DEF:' + unit.def + ' SPD:' + unit.spd + ')', 'success');
           }

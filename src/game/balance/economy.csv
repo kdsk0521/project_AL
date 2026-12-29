@@ -114,6 +114,11 @@ size_after_floor5,3
 size_after_floor10,4
 size_after_floor15,5
 
+; === 연금술사 도구 부품 ===
+; max_tier: 부품 등급 상한 (유닛 장비 등급과 같은 4, 잠정)
+[tool_parts]
+max_tier,4
+
 ; === 유닛 대분류별 시작 호감도 ===
 [base_affection]
 요괴,10

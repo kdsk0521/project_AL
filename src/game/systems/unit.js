@@ -369,7 +369,7 @@ class UnitSystem {
     unit.exp.combat += expGain;
 
     // Body exp gain (secondary, smaller)
-    unit.exp.body += Math.floor(5 * this.getSigilExpMultiplier(unit.sigil, 'body'));
+    unit.exp.body += Math.floor(5 * this.getSigilExpMultiplier(unit.sigil, 'body') * this.engine.getTrainingBonus('body'));
 
     // Affection change
     this.engine.gainAffection(unit, 1);
@@ -396,7 +396,7 @@ class UnitSystem {
     if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'unit_socialize'))) return { success: false, reason: '스태미나가 부족합니다.' };
 
     // Personality exp gain (primary)
-    const expGain = Math.floor(15 * this.getSigilExpMultiplier(unit.sigil, 'personality'));
+    const expGain = Math.floor(15 * this.getSigilExpMultiplier(unit.sigil, 'personality') * this.engine.getTrainingBonus('personality'));
     unit.exp.personality += expGain;
 
     // Affection increase
@@ -619,18 +619,30 @@ class UnitSystem {
 
     // Unequip current
     if (unit.equipment[slot]) {
+      const old = this.engine.data.materials.find(m => m.id === unit.equipment[slot]);
+      this._applyEquipEffect(unit, old, -1);
       this.engine.addMaterial(unit.equipment[slot], 1);
     }
 
     this.engine.removeMaterial(itemId, 1);
     unit.equipment[slot] = itemId;
 
-    this.engine.refreshUnitStats(unit);
+    // Apply stat changes
+    this._applyEquipEffect(unit, item, 1);
 
     return {
       success: true,
       message: `${unit.name}에게 ${item.name}을(를) 장착했다.`
     };
+  }
+
+  // 장비 능력치를 더하거나(1) 뺀다(-1)
+  _applyEquipEffect(unit, item, sign) {
+    const effect = item && item.effect;
+    if (!effect) return;
+    if (effect.type === 'atkUp') unit.atk += sign * effect.value;
+    if (effect.type === 'defUp') unit.def += sign * effect.value;
+    this.engine.refreshDefenseProfile(unit);
   }
 
   // Deliver unit to compendium (납품)
