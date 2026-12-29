@@ -150,6 +150,7 @@ unit_socialize,1
 ; === 회복 ===
 [recovery]
 daily_player_heal_ratio,0.3
+daily_unit_heal_ratio,0.3
 rest_node_heal_ratio,0.3
 ko_recovery_days,3
 player_injury_recovery_days,3

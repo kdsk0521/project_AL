@@ -21,8 +21,10 @@ class CalendarPart {
       player.recoveryDays--;
     }
 
-    // Recover knocked out units
+    // 유닛도 하루가 지나면 체력이 찬다 (기절해 있는 동안에도 차오른다)
+    const unitHeal = this.balance.num('economy.csv', 'recovery', 'daily_unit_heal_ratio');
     for (const unit of this.state.ownedUnits) {
+      unit.hp = Math.min(unit.maxHp, unit.hp + Math.floor(unit.maxHp * unitHeal));
       if (unit.recoveryDays > 0) {
         unit.recoveryDays--;
         if (unit.recoveryDays <= 0) {

@@ -6,8 +6,6 @@ class NewGamePart {
   newGame() {
     const start = key => this.balance.num('economy.csv', 'starting_resources', key);
     this.state = {
-      basicGearCounted: true, // 저장 파일 표시: 기초 장비 수치가 능력치에 들어가 있음 (saves.js)
-
       // Time
       month: 1,
       day: 1,
@@ -46,7 +44,7 @@ class NewGamePart {
       // Units owned by player
       ownedUnits: [],
 
-      // Party (player + up to 3 units)
+      // Party (유닛만 센다. 연금술사는 지휘만 한다)
       party: [], // array of unit instance IDs
       maxPartySize: this.balance.num('economy.csv', 'party', 'initial_size'),
 

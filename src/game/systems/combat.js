@@ -575,23 +575,22 @@ class CombatSystem {
   // Create enemy unit for dungeon encounter
   createEnemyFromDef(unitDef, levelScale = 0) {
     const level = unitDef.level + levelScale;
-    const stats = this.engine.categoryStats(unitDef.category, '요괴');
-    const base = { hp: stats.base_hp, atk: stats.base_atk, def: stats.base_def, spd: stats.base_spd };
+    const stats = this.engine.unitBaseStats({ ...unitDef, level });
 
     return {
       unitId: unitDef.id,
       name: unitDef.name,
       level,
-      hp: base.hp + level * 4,
-      maxHp: base.hp + level * 4,
-      atk: base.atk + level * 2,
-      def: base.def + level * 2,
-      spd: base.spd + level * 2,
+      hp: stats.hp,
+      maxHp: stats.hp,
+      atk: stats.atk,
+      def: stats.def,
+      spd: stats.spd,
       traits: unitDef.combatTraits || [],
       personalityTraits: unitDef.personalityTraits || [],
       primaryElement: unitDef.primaryElement,
       category: unitDef.category,
-      defenseProfile: this.engine.calcDefenseProfile(unitDef, base.def + level * 2),
+      defenseProfile: this.engine.calcDefenseProfile(unitDef, stats.def),
       sigil: unitDef.sigil,
       acquisition: unitDef.acquisition
     };
@@ -602,25 +601,37 @@ class CombatSystem {
     return this.engine.levelUpIfReady(unit);
   }
 
+  // 슬라임류 능력치 = 요괴 기본 스탯 + 층 보너스 (combat.csv [slime_stats])
+  _slimeStats(floor, element = null) {
+    const row = this.engine.balance.getRows('combat.csv', 'slime_stats').filter(r => r.floor_from <= floor).pop();
+    const level = floor + this.engine.balance.num('combat.csv', 'slime_level', 'level_offset');
+    const base = this.engine.unitBaseStats({ category: '요괴', level });
+    const def = base.def + row.bonus;
+    return {
+      level,
+      baseHp: base.hp,
+      hpRate: row.hp_rate,
+      atk: base.atk + row.bonus,
+      def,
+      spd: base.spd,
+      defenseProfile: this.engine.calcDefenseProfile({ primaryElement: element }, def)
+    };
+  }
+
   // Create slime enemy (non-negotiable)
   createSlime(floor) {
-    const level = 2 + floor;
-    const n = key => this.engine.balance.num('combat.csv', 'slime_scaling', key);
-    const at = stat => n(`base_${stat}`) + floor * n(`${stat}_per_floor`);
+    const { baseHp, hpRate, ...stats } = this._slimeStats(floor);
+    const hp = Math.round(baseHp * hpRate);
     return {
       unitId: 'ENEMY_SLIME',
       name: '슬라임',
-      level,
-      hp: at('hp'),
-      maxHp: at('hp'),
-      atk: at('atk'),
-      def: at('def'),
-      spd: at('spd'),
+      hp,
+      maxHp: hp,
+      ...stats,
       traits: [],
       personalityTraits: [],
       primaryElement: null,
       category: '요괴',
-      defenseProfile: { physical: 3 + floor, 열: 3, 위: 3, 동: 3, 광: 3, 식: 3 },
       isSlime: true
     };
   }
@@ -683,29 +694,23 @@ class CombatSystem {
     return this.engine.balance.num('combat.csv', 'gear_pattern', target.exposed ? 'open_damage_mult' : 'closed_damage_mult');
   }
 
-  // Create boss enemy
-  // 능력치 = combat.csv [boss_stats]
+  // Create boss enemy — 슬라임과 같은 식 + combat.csv [boss_stats]
   createBoss(floor) {
     const row = this.engine.balance.getRows('combat.csv', 'boss_stats').find(r => r.floor === floor);
     if (!row) return this.createSlime(floor); // 표에 없는 층은 일반 슬라임
-    const defenseProfile = { physical: row.def_physical };
-    for (const el of ['열', '위', '동', '광', '식']) {
-      defenseProfile[el] = el === row.element ? row.def_own : row.def_other;
-    }
+    const { baseHp, hpRate, ...stats } = this._slimeStats(floor, row.element);
+    const hp = Math.round(baseHp * row.hp_rate);
     const boss = {
       unitId: row.id,
       name: row.name,
-      level: row.level,
-      hp: row.hp,
-      maxHp: row.hp,
-      atk: row.atk,
-      def: row.def,
-      spd: row.spd,
+      hp,
+      maxHp: hp,
+      ...stats,
+      atk: stats.atk + row.atk_extra,
       traits: [],
       personalityTraits: [],
       primaryElement: row.element,
       category: '요괴',
-      defenseProfile,
       isBoss: true,
       isSlime: true
     };

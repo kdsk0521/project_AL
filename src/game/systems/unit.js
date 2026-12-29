@@ -134,7 +134,9 @@ class UnitSystem {
     this.engine.state.soulPower -= cost;
     if (opts.prima) this.engine.state.prima[opts.prima]--;
 
-    // Remove source units
+    // Remove source units (입고 있던 장비는 돌려받는다)
+    this.takeOffGear(unitA);
+    this.takeOffGear(unitB);
     this.engine.state.ownedUnits = this.engine.state.ownedUnits.filter(
       u => u.instanceId !== instanceIdA && u.instanceId !== instanceIdB
     );
@@ -633,16 +635,13 @@ class UnitSystem {
 
     // Unequip current
     if (unit.equipment[slot]) {
-      const old = this.engine.data.materials.find(m => m.id === unit.equipment[slot]);
-      this._applyEquipEffect(unit, old, -1);
       this.engine.addMaterial(unit.equipment[slot], 1);
     }
 
     this.engine.removeMaterial(itemId, 1);
     unit.equipment[slot] = itemId;
 
-    // Apply stat changes
-    this._applyEquipEffect(unit, item, 1);
+    this.engine.refreshUnitStats(unit);
 
     return {
       success: true,
@@ -650,13 +649,17 @@ class UnitSystem {
     };
   }
 
-  // 장비 능력치를 더하거나(1) 뺀다(-1)
-  _applyEquipEffect(unit, item, sign) {
-    const effect = item && item.effect;
-    if (!effect) return;
-    if (effect.type === 'atkUp') unit.atk += sign * effect.value;
-    if (effect.type === 'defUp') unit.def += sign * effect.value;
-    this.engine.refreshDefenseProfile(unit);
+  // 장비를 모두 벗겨 인벤토리로 돌려놓는다. 벗긴 개수를 돌려준다
+  takeOffGear(unit) {
+    let count = 0;
+    for (const [slot, itemId] of Object.entries(unit.equipment)) {
+      if (!itemId) continue;
+      this.engine.addMaterial(itemId, 1);
+      unit.equipment[slot] = null;
+      count++;
+    }
+    if (count) this.engine.refreshUnitStats(unit);
+    return count;
   }
 
   // Deliver unit to compendium (납품)
@@ -679,7 +682,8 @@ class UnitSystem {
       this.engine.state.compendium.registered.push(unit.unitId);
     }
 
-    // Remove unit
+    // Remove unit (입고 있던 장비는 돌려받는다)
+    this.takeOffGear(unit);
     this.engine.state.ownedUnits = this.engine.state.ownedUnits.filter(
       u => u.instanceId !== instanceId
     );

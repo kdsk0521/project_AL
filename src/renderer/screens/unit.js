@@ -292,7 +292,8 @@ module.exports = function (App) {
       }
     }
 
-    if (equipItems.length === 0) {
+    const wearing = Object.values(this.engine.getUnitInstance(this._selectedUnitId).equipment).some(Boolean);
+    if (equipItems.length === 0 && !wearing) {
       this.print('장착 가능한 장비가 없습니다.', 'dim');
       return;
     }
@@ -305,6 +306,8 @@ module.exports = function (App) {
       const effectDesc = item.effect ? (typeof item.effect === 'string' ? item.effect : (item.effect.desc || '')) : '';
       this.printOption(`${i + 1}`, `  ${i + 1}. ${item.name} [${slotName}] ${effectDesc}`);
     });
+    const takeOffKey = wearing ? equipItems.length + 1 : -1;
+    if (wearing) this.printOption(`${takeOffKey}`, `  ${takeOffKey}. 벗기기 (입고 있는 장비를 모두 인벤토리로)`);
     this.printOption('0', '  0. 취소');
     this.printBlank();
 
@@ -315,6 +318,13 @@ module.exports = function (App) {
       self.handleUnitDetail = origHandler;
       if (c === '0') return;
       const idx = parseInt(c);
+      if (idx === takeOffKey) {
+        self.unit.takeOffGear(self.engine.getUnitInstance(self._selectedUnitId));
+        self.print('장비를 모두 벗겨 인벤토리에 넣었다.', 'success');
+        self.updateStatus();
+        self.showUnitDetail();
+        return;
+      }
       if (isNaN(idx) || idx < 1 || idx > self._equipItems.length) {
         self.print('올바른 번호를 입력하세요.', 'error');
         return;
