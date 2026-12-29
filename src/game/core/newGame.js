@@ -48,6 +48,13 @@ class NewGamePart {
       party: [], // array of unit instance IDs
       maxPartySize: this.balance.num('economy.csv', 'party', 'initial_size'),
 
+      // 연구노트: 적어 둔 조합과 오늘 쓴 장수
+      notebook: { usedToday: 0, entries: {} },
+      // 돌아가는 기기 (기기 → { matId, resultId, qty, daysLeft })
+      machines: {},
+      // 가공소 유닛에게 매일 밤 맡긴 일 ({ mats: [재료], result })
+      workshopOrders: [],
+
       // Inventory
       inventory: {}, // {materialId: quantity}
       craftedItems: [], // array of crafted item objects

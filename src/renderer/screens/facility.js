@@ -89,9 +89,11 @@ module.exports = function (App) {
     }
     this.printOption('2', '  2. 유닛 배치');
     this.printOption('3', '  3. 유닛 해제');
+    const isWorkshop = this._facilityKey === 'workshop' && fac.level > 0;
+    if (isWorkshop) this.printOption('4', `  4. 맡길 일 정하기 (${this.engine.state.workshopOrders.length}/${this.engine.workshopSlots()})`);
     this.printOption('0', '  0. 돌아가기');
     this.printBlank();
-    this.setActions([...actions, {key:'2',label:'배치'},{key:'3',label:'해제'},{key:'0',label:'돌아가기'}]);
+    this.setActions([...actions, {key:'2',label:'배치'},{key:'3',label:'해제'},...(isWorkshop ? [{key:'4',label:'맡길 일'}] : []),{key:'0',label:'돌아가기'}]);
   };
 
   App.prototype.handleFacilityDetail = function (cmd) {
@@ -104,6 +106,10 @@ module.exports = function (App) {
         break;
       case '3':
         this.doFacilityUnassign();
+        break;
+      case '4':
+        if (this._facilityKey === 'workshop' && this.engine.state.facilities.workshop.level > 0) this.showWorkshopOrders();
+        else this.print('맡길 일은 지어 둔 가공소에서만 정한다.', 'error');
         break;
       case '0':
         this.showCityFacilities();
@@ -128,6 +134,64 @@ module.exports = function (App) {
     this.setActions([{key:'1',label:'업그레이드'},{key:'2',label:'배치'},{key:'3',label:'해제'},{key:'0',label:'돌아가기'}]);
     this.updateStatus();
     this.showFacilityDetail();
+  };
+
+  // 가공소: 매일 밤 할 일을 고른다. 굽기·부수기와, 연구노트에 적힌 조합
+  App.prototype.showWorkshopOrders = function () {
+    this.currentScreen = 'workshop_orders';
+    this.clearOutput();
+    this.printSeparator();
+    this.print('【 가공소 — 맡길 일 】', 'location');
+    const orders = this.engine.state.workshopOrders;
+    const slots = this.engine.workshopSlots();
+    this.print(`  배치한 유닛이 매일 밤 ${slots}개까지 한다. 재료가 없으면 그 일은 건너뛴다.`, 'dim');
+    if (!this.engine.state.facilities.workshop.unitId) this.print('  아직 배치한 유닛이 없다.', 'error');
+    this.printBlank();
+    this.print('── 맡긴 일 (고르면 뺀다) ──', 'system');
+    if (!orders.length) this.print('  없음', 'dim');
+    this._orderChoices = [];
+    const add = (text, choice) => {
+      this._orderChoices.push(choice);
+      this.printOption(`${this._orderChoices.length}`, `  ${this._orderChoices.length}. ${text}`);
+    };
+    orders.forEach((o, i) => add(this.noteText(o), { remove: i }));
+    this.printBlank();
+    this.print('── 맡길 수 있는 일 ──', 'system');
+    this.getWorkshopChoices().forEach(o => add(this.noteText(o), { order: o }));
+    this.printBlank();
+    this.printOption('0', '  0. 돌아가기');
+    this.printBlank();
+    this.setActions([{key:'0', label:'돌아가기'}]);
+  };
+
+  // 하나뿐일 수 있는 스프링은 맡기지 않는다
+  App.prototype.getWorkshopChoices = function () {
+    const inv = this.engine.state.inventory;
+    const choices = [];
+    for (const id of Object.keys(inv).filter(k => inv[k] > 0 && /^MAT_[A-Z_]+$/.test(k))) {
+      for (const suffix of ['_FIRED', '_CRUSHED']) {
+        if (this.engine.data.materials.some(m => m.id === id + suffix)) choices.push({ mats: [id], result: id + suffix });
+      }
+    }
+    choices.push(...this.crafting.getNotes());
+    return choices.filter(o => !o.mats.includes('MAT_SPRING') && o.result !== 'ITEM_COMPRESSOR' && !o.result.startsWith('UNK_'));
+  };
+
+  App.prototype.handleWorkshopOrders = function (cmd) {
+    if (cmd === '0') { this.showFacilityDetail(); return; }
+    const choice = this._orderChoices[parseInt(cmd) - 1];
+    if (!choice) { this.print('올바른 번호를 입력하세요.', 'error'); return; }
+    const orders = this.engine.state.workshopOrders;
+    if (choice.order) {
+      if (orders.length >= this.engine.workshopSlots()) {
+        this.print('더 맡길 수 없다. 맡긴 일을 하나 빼야 한다.', 'error');
+        return;
+      }
+      orders.push({ mats: [...choice.order.mats], result: choice.order.result });
+    } else {
+      orders.splice(choice.remove, 1);
+    }
+    this.showWorkshopOrders();
   };
 
   App.prototype.showFacilityAssign = function () {

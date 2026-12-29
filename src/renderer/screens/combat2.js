@@ -30,7 +30,7 @@ module.exports = function (App) {
       if (qty <= 0 || matId.startsWith('MAT_')) continue;
       const mat = this.engine.data.materials.find(m => m.id === matId);
       if (!mat) continue;
-      if (mat.category === 'consumable_food') continue;
+      if (mat.category === 'consumable_food' || (mat.category || '').startsWith('equipment_')) continue;
       if (mat.effect && (mat.effect.type === 'heal' || mat.effect.type === 'damage' || mat.effect.type === 'debuff')) {
         out.push({ id: matId, name: mat.name, qty, effect: mat.effect });
       }

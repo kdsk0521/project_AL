@@ -9,6 +9,8 @@ class CalendarPart {
     this.state.stamina = this.state.maxStamina; // reset stamina
     this.state.ap = this.state.apMax || 3; // v2: 행동 회복
     this.state.dayAction = null; // 하루 행동 루트 리셋
+    this.state.notebook.usedToday = 0; // 연구노트도 새 장
+    this.runOvernight();
 
     // Player natural HP recovery (30% per day)
     const player = this.state.player;
@@ -107,44 +109,45 @@ class CalendarPart {
       const level = fac[row.facility].level;
       if (level > 0) this.addMaterial(row.material, row.qty_per_level * level);
     }
-
-    // 가공소: 자동 가공 (레벨 × 횟수만큼 인벤토리 재료를 가공)
-    if (fac.workshop.level > 0 && fac.workshop.unitId) {
-      this.state._workshopResults = this.processWorkshopAuto(fac.workshop.level);
-    }
   }
 
-  // 가공소 자동 가공: 인벤토리에서 원재료를 가마로 가공
-  processWorkshopAuto(level) {
-    const results = [];
-    const maxProcesses = level * this.balance.num('economy.csv', 'workshop_auto', 'processes_per_level');
-    const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE', 'MAT_CRYSTAL_BUTTERFLY', 'MAT_LODESTONE_TOOTH'];
-
-    // Lv1: 가마만, Lv2: 가마+분쇄, Lv3: 가마+분쇄+압축
-    const availEquip = ['furnace'];
-    if (level >= 2) availEquip.push('crusher');
-    if (level >= 3 && this.state.equipment.compressor) availEquip.push('compressor');
-
-    let processed = 0;
-    for (const matId of processable) {
-      if (processed >= maxProcesses) break;
-      const qty = this.state.inventory[matId] || 0;
-      if (qty <= 1) continue; // 최소 1개는 남김
-
-      // 가공할 장비 선택 (순서대로)
-      const equipId = availEquip[processed % availEquip.length];
-      const suffixMap = { furnace: '_FIRED', crusher: '_CRUSHED', compressor: '_COMPRESSED' };
-      const resultId = `${matId}${suffixMap[equipId]}`;
-      const resultMat = this.data.materials.find(m => m.id === resultId);
-
-      if (resultMat) {
-        this.removeMaterial(matId, 1);
-        this.addMaterial(resultId, 1);
-        results.push({ from: this.getMaterialName(matId), to: resultMat.name, equipment: equipId });
-        processed++;
-      }
+  // 밤사이: 돌리던 기기가 하루 진행되고, 가공소 유닛이 맡은 일을 한다
+  // 결과는 state.overnight = { machines: [{ equipment, name, qty }], workshop: [{ unit, names }] | null }
+  runOvernight() {
+    const out = { machines: [], workshop: null };
+    for (const [equipment, job] of Object.entries(this.state.machines)) {
+      if (--job.daysLeft > 0) continue;
+      this.addMaterial(job.resultId, job.qty);
+      out.machines.push({ equipment, name: this.getMaterialName(job.resultId), qty: job.qty });
+      delete this.state.machines[equipment];
     }
-    return results;
+    out.workshop = this.runWorkshopOrders();
+    this.state.overnight = out;
+  }
+
+  // 가공소가 하룻밤에 할 수 있는 일의 수
+  workshopSlots() {
+    return this.state.facilities.workshop.level * this.balance.num('economy.csv', 'workshop_auto', 'processes_per_level');
+  }
+
+  // 맡긴 일을 위에서부터 하나씩. 재료가 없는 일은 건너뛴다
+  runWorkshopOrders() {
+    const unit = this.getUnitInstance(this.state.facilities.workshop.unitId);
+    const orders = this.state.workshopOrders.slice(0, this.workshopSlots());
+    if (!unit || !orders.length) return null;
+    const made = [], skipped = [];
+    for (const order of orders) {
+      const need = {};
+      for (const id of order.mats) need[id] = (need[id] || 0) + 1;
+      if (Object.entries(need).some(([id, qty]) => (this.state.inventory[id] || 0) < qty)) {
+        skipped.push(this.getMaterialName(order.result));
+        continue;
+      }
+      for (const [id, qty] of Object.entries(need)) this.removeMaterial(id, qty);
+      this.addMaterial(order.result, 1);
+      made.push(this.getMaterialName(order.result));
+    }
+    return { unit: unit.name, made, skipped };
   }
 
   updateActiveSignals() {
@@ -157,11 +160,11 @@ class CalendarPart {
     ];
   }
 
-  // 월말 가공소 결과를 꺼낸다 (한 번 보여주면 비운다)
-  takeWorkshopResults() {
-    const results = this.state._workshopResults;
-    if (results && results.length) this.state._workshopResults = null;
-    return results || [];
+  // 밤사이 나온 결과를 꺼낸다 (한 번 보여주면 비운다)
+  takeOvernight() {
+    const out = this.state.overnight;
+    this.state.overnight = null;
+    return out;
   }
 
   getDayReport() {

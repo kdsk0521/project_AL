@@ -90,12 +90,17 @@ class UnitsPart {
   // 레벨·장비가 바뀌면 능력치를 다시 계산한다. 남은 체력의 비율은 그대로 둔다
   refreshUnitStats(unit) {
     const stats = this.unitBaseStats(unit);
-    for (const itemId of Object.values(unit.equipment || {})) {
+    for (const [slot, itemId] of Object.entries(unit.equipment || {})) {
       const item = itemId && this.data.materials.find(m => m.id === itemId);
       const effect = item && item.effect;
       if (!effect) continue;
-      if (effect.type === 'atkUp') stats.atk += effect.value;
-      if (effect.type === 'defUp') stats.def += effect.value;
+      // 재료에 회복·독이 섞이면 무기·방어구 수치가 뒤쪽 효과에 들어 있다
+      const bonus = type => {
+        const found = [effect, ...(effect.subEffects || [])].find(e => e.type === type);
+        return found ? found.value : 0;
+      };
+      if (slot !== 'armor') stats.atk += bonus('atkUp');
+      if (slot !== 'weapon') stats.def += bonus('defUp');
     }
     const ratio = unit.maxHp ? unit.hp / unit.maxHp : 1;
     unit.maxHp = stats.hp;

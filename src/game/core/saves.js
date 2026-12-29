@@ -52,6 +52,10 @@ class SavesPart {
       if (this.state.milestones.floor10Cleared) this.openStartFloor(11);
     }
     this.state.ownedUnits.forEach(u => this.refreshUnitStats(u));
+    // 연구노트가 생기기 전의 저장
+    if (!this.state.notebook) this.state.notebook = { usedToday: 0, entries: {} };
+    if (!this.state.machines) this.state.machines = {};
+    if (!this.state.workshopOrders) this.state.workshopOrders = [];
   }
 
   // Auto save (slot 0)

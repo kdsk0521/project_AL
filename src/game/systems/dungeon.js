@@ -13,16 +13,11 @@ class DungeonSystem {
     if (!this.engine.getStartFloors().some(s => s.floor === targetFloor && s.open)) {
       return { success: false, reason: `${targetFloor}층부터는 아직 시작할 수 없습니다.` };
     }
-    const cost = key => this.engine.balance.num('economy.csv', 'stamina_costs', key);
-    const staminaCost = cost('dungeon_enter_base') + Math.floor(targetFloor / 3) * cost('dungeon_enter_per_3floors');
-
-    if (!this.engine.useStamina(staminaCost)) {
-      return { success: false, reason: '스태미나가 부족합니다.' };
-    }
 
     state.dungeon.inDungeon = true;
     state.dungeon.currentFloor = targetFloor;
     state.dungeon.collectedThisRun = [];
+    state.dungeon.nodeUses = {}; // 이번 탐사에서 자리마다 쓴 횟수
 
     // Find entrance node for this floor
     const floorNodes = this.getFloorNodes(targetFloor);
@@ -39,7 +34,6 @@ class DungeonSystem {
       success: true,
       floor: targetFloor,
       node: entrance,
-      staminaCost,
       message: `미궁 ${targetFloor}층에 진입했다.`
     };
   }
@@ -72,15 +66,6 @@ class DungeonSystem {
       return { success: false, reason: '이동할 수 없는 노드입니다.' };
     }
 
-    // Extra stamina for KO'd units (1 stamina per 2 KO units, minimum 1 if any KO)
-    const koUnits = this.engine.getPartyUnits().filter(u => u.isKnockedOut).length;
-    if (koUnits > 0) {
-      const koCost = Math.max(1, Math.floor(koUnits / 2));
-      if (!this.engine.useStamina(koCost)) {
-        return { success: false, reason: `기절 유닛 때문에 추가 스태미나가 필요합니다. (필요: ${koCost})` };
-      }
-    }
-
     this.engine.state.dungeon.previousNode = current.id;
     this.engine.state.dungeon.currentNode = targetNodeId;
     const node = this.getCurrentNode();
@@ -102,9 +87,6 @@ class DungeonSystem {
         break;
       case 'rest':
         result.isRest = true;
-        break;
-      case 'chest':
-        result.chest = this.openChest(node);
         break;
       case 'event':
         result.event = this.triggerEvent(node);
@@ -238,11 +220,24 @@ class DungeonSystem {
     return results;
   }
 
-  // Collect materials at current node (costs 1 stamina)
+  // 채집·상자·휴식은 탐사 한 번에 자리마다 정해진 횟수만 (economy.csv [node_uses])
+  nodeUsesLeft(node = this.getCurrentNode()) {
+    const used = (this.engine.state.dungeon.nodeUses || {})[node.id] || 0;
+    return Math.max(0, this.engine.balance.num('economy.csv', 'node_uses', node.type) - used);
+  }
+
+  // 한 번 쓴다. 남은 횟수가 없으면 false
+  useNode(node = this.getCurrentNode()) {
+    if (!this.nodeUsesLeft(node)) return false;
+    const d = this.engine.state.dungeon;
+    if (!d.nodeUses) d.nodeUses = {};
+    d.nodeUses[node.id] = (d.nodeUses[node.id] || 0) + 1;
+    return true;
+  }
+
+  // Collect materials at current node
   collectMaterials(collectibles) {
-    if (!this.engine.useStamina(this.engine.balance.num('economy.csv', 'stamina_costs', 'collect'))) {
-      return { success: false, reason: '스태미나가 부족하여 채집할 수 없다.' };
-    }
+    if (!this.useNode()) return { success: false, reason: '이 자리에는 더 캘 것이 없다. 다음 탐사 때 다시 찬다.' };
     for (const item of collectibles) {
       this.engine.addMaterial(item.id, item.qty);
       this.engine.state.dungeon.collectedThisRun.push(item);
@@ -465,10 +460,6 @@ class DungeonSystem {
       return { success: false, reason: '알파 버전의 최대 층수(15층)에 도달했습니다.' };
     }
 
-    // Extra stamina cost per KO unit
-    const koCount = this.engine.getPartyUnits().filter(u => u.isKnockedOut).length;
-    const extraCost = koCount; // 1 stamina per KO unit per floor transition
-
     this.engine.state.dungeon.currentFloor = nextFloor;
 
     // Find entrance of next floor
@@ -489,7 +480,6 @@ class DungeonSystem {
       success: true,
       floor: nextFloor,
       node: nextEntrance,
-      extraCost,
       message: `${nextFloor}층으로 내려간다...`
     };
   }
