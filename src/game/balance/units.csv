@@ -4,7 +4,7 @@
 [units]
 id,name,level,sigil,sigilName,category,primaryElement,secondaryElement,acquisition,hp,atk,def,spd,combatTraits,personalityTraits,adultTrait,habitat,appearance
 UNIT_THORN_IMP,가시 임프,3,1,백양(白羊),요괴,위,열,기초풀,106,24,18,18,CT_PIERCE,PT_FEARLESS,AT_INEXPERIENCED,1~3층 석굴 구역,작은 뿔과 등에 가시 돋친 성인 여성형. 장난기 가득한 눈/ 짧은 꼬리
-UNIT_FROST_LIZARD_GIRL,서리 도마뱀 소녀,8,1,백양(白羊),야수,열,위,조우,96,30,24,34,CT_COLD_RADIATION,PT_WILDNESS,AT_HYPOTHERMIA,4~7층 결빙 경계 구역,파란 비늘이 팔다리에 부분적으로 나 있는 성인 여성형. 체온이 극도로 낮고 입김이 하얗게 서림
+UNIT_FROST_LIZARD_GIRL,서리 도마뱀,8,1,백양(白羊),야수,열,위,조우,96,30,24,34,CT_COLD_RADIATION,PT_WILDNESS,AT_HYPOTHERMIA,4~7층 결빙 경계 구역,파란 비늘이 팔다리에 부분적으로 나 있는 성인 여성형. 체온이 극도로 낮고 입김이 하얗게 서림
 UNIT_SLAG_GOLEM,잿불 골렘,14,1,백양(白羊),인조,열,동,기초풀,148,42,46,36,CT_HEAT_WALL,PT_DULL,AT_SENSORY_BLOCK,,찌꺼기 금속으로 이루어진 장신의 인형 체형. 관절 틈에서 열기/ 무표정한 얼굴 조각
 UNIT_BLADE_FOX,칼날 여우,19,1,백양(白羊),요괴,광,식,조우(조건),138,56,50,50,CT_FLASH_SLASH,PT_VANITY,AT_SHAME_EXCESS,8~12층 기관부,은발에 여우귀/ 꼬리 끝이 면도날처럼 빛남. 날렵하고 자신만만한 표정
 UNIT_THUNDER_SPIRIT,폭뢰 정령,24,1,백양(白羊),정령,위,광,조우,148,62,62,62,CT_OVERLOAD,PT_EMOTIONAL_BURST,AT_HYPERSENSITIVITY,10~15층 위험 구역 심부,번개를 두른 반투명 여성형. 몸에서 지속적으로 방전/ 머리카락이 정전기로 퍼져 있음
