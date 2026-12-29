@@ -511,14 +511,17 @@ class CombatSystem {
     const elementDrops = {
       '열': ['MAT_MAGIC_STONE', 'MAT_IRON_ORE'],       // 석굴/기관부 계열
       '위': ['MAT_IRON_ORE', 'MAT_MAGIC_STONE'],       // 석굴/결빙 계열
-      '동': ['MAT_SLIME_CORE', 'MAT_WATER'],            // 수계/기관부 계열
+      '동': ['MAT_WATER'],                              // 수계/기관부 계열 (동 원소인 슬라임핵은 슬라임만 준다)
       '광': ['MAT_CRYSTAL_BUTTERFLY', 'MAT_WATER'],      // 빛이 새는 자리
       '자': ['MAT_POISON_FISH', 'MAT_WATER'],            // 수계 계열
       '식': ['MAT_HERB', 'MAT_CATALYST_HERB']            // 독림 계열
     };
 
-    // Main drop (60% chance) — based on primary element
-    const mainPool = elementDrops[enemy.primaryElement] || ['MAT_SLIME_CORE'];
+    // 슬라임핵은 넣지 않는다 — 오직 슬라임만 준다
+    const allT1 = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_WATER', 'MAT_CRYSTAL_BUTTERFLY'];
+
+    // Main drop (60% chance) — based on primary element (전투 유닛에서는 element 칸)
+    const mainPool = elementDrops[enemy.element] || allT1;
     if (Math.random() < rate('unit_main_drop_rate')) {
       const pick = mainPool[Math.floor(Math.random() * mainPool.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
@@ -526,14 +529,8 @@ class CombatSystem {
 
     // Bonus drop (25% chance) — random from all Tier 1
     if (Math.random() < rate('unit_bonus_drop_rate')) {
-      const allT1 = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_WATER', 'MAT_SLIME_CORE', 'MAT_CRYSTAL_BUTTERFLY'];
       const pick = allT1[Math.floor(Math.random() * allT1.length)];
       drops.push({ id: pick, qty: 1, name: this.engine.getMaterialName(pick) });
-    }
-
-    // Slime core always has a small chance (15%) from any unit combat
-    if (Math.random() < rate('unit_slime_chance')) {
-      drops.push({ id: 'MAT_SLIME_CORE', qty: 1, name: '슬라임핵' });
     }
 
     return drops;

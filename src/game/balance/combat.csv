@@ -70,7 +70,6 @@ min_damage,1
 [drop_rates]
 unit_main_drop_rate,0.6
 unit_bonus_drop_rate,0.25
-unit_slime_chance,0.15
 ; boss_spring_qty: 보스를 잡을 때마다 확정으로 주는 스프링 개수 (압축기에 1개 필요)
 boss_spring_qty,1
 boss_slime_qty_min,5
