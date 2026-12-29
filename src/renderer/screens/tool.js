@@ -254,6 +254,8 @@ module.exports = function (App) {
       return;
     }
 
+    if (this._askLastSpring([matId], need, function () { this.handleToolUpgrade(cmd); }, this.showToolUpgrade)) return;
+
     var up = this.tool.upgradePart(this._selectedToolKey, this._selectedPartIdx || 0, mat);
     var part = up.part;
 

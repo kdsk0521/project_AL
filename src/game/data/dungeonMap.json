@@ -166,7 +166,8 @@
           "encounter": [],
           "collect": [
             "MAT_WATER",
-            "MAT_POISON_FISH"
+            "MAT_POISON_FISH",
+            "MAT_CRYSTAL_BUTTERFLY"
           ]
         },
         {
@@ -413,7 +414,8 @@
           "encounter": [],
           "collect": [
             "MAT_MAGIC_STONE",
-            "MAT_CATALYST_HERB"
+            "MAT_CATALYST_HERB",
+            "MAT_CRYSTAL_BUTTERFLY"
           ]
         },
         {
@@ -458,7 +460,8 @@
           ],
           "encounter": [
             "UNIT_MIRROR_FOX",
-            "UNIT_AMBER_SPIRIT"
+            "UNIT_AMBER_SPIRIT",
+            "ENEMY_GEAR"
           ],
           "collect": []
         },
@@ -474,7 +477,8 @@
           "encounter": [],
           "collect": [
             "MAT_MAGIC_STONE",
-            "MAT_CATALYST_HERB"
+            "MAT_CATALYST_HERB",
+            "MAT_CRYSTAL_BUTTERFLY"
           ]
         },
         {
@@ -534,7 +538,8 @@
           ],
           "encounter": [
             "UNIT_BLADE_FOX",
-            "UNIT_AMBER_SPIRIT"
+            "UNIT_AMBER_SPIRIT",
+            "ENEMY_GEAR"
           ],
           "collect": [],
           "note": "칼날 여우는 조건 조우"
@@ -687,7 +692,8 @@
           ],
           "encounter": [
             "UNIT_CRYSTAL_KNIGHT",
-            "UNIT_MUMMY_SHRINE_MAIDEN"
+            "UNIT_MUMMY_SHRINE_MAIDEN",
+            "ENEMY_GEAR"
           ],
           "collect": []
         },
@@ -782,7 +788,8 @@
           ],
           "encounter": [
             "UNIT_INCENSE_DOLL",
-            "UNIT_CRYSTAL_KNIGHT"
+            "UNIT_CRYSTAL_KNIGHT",
+            "ENEMY_GEAR"
           ],
           "collect": [],
           "note": "향로 인형은 조건 조우"
@@ -920,7 +927,8 @@
           ],
           "encounter": [
             "UNIT_MUMMY_SHRINE_MAIDEN",
-            "UNIT_INCENSE_DOLL"
+            "UNIT_INCENSE_DOLL",
+            "ENEMY_GEAR"
           ],
           "collect": [],
           "note": "향로 인형은 조건 조우"
@@ -950,7 +958,8 @@
             "F13-E"
           ],
           "encounter": [
-            "UNIT_TWIN_SERPENT"
+            "UNIT_TWIN_SERPENT",
+            "ENEMY_GEAR"
           ],
           "collect": []
         },

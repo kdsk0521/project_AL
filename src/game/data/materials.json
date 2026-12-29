@@ -53,11 +53,11 @@
     "tier": 1,
     "tags": {
       "function": "독성",
-      "element": "광",
+      "element": "자",
       "form": "유기"
     },
     "source": "수계",
-    "lore": "수계의 독성 재료. 마력 방출로 독화."
+    "lore": "유난히 사람을 끌어당기는 종. 손이 먼저 닿고 통증은 뒤늦게 온다."
   },
   {
     "id": "MAT_WATER",
@@ -89,11 +89,101 @@
     "tier": 2,
     "tags": {
       "function": "전도",
-      "element": "동",
+      "element": null,
       "form": "광물"
     },
     "source": "보스드랍",
     "lore": "보스 고유 소재. 2티어 제작기 재료."
+  },
+  {
+    "id": "MAT_CRYSTAL_BUTTERFLY",
+    "name": "수정나비",
+    "tier": 1,
+    "tags": {
+      "function": "분산",
+      "element": "광",
+      "form": "유기"
+    },
+    "source": "빛이 새는 자리",
+    "lore": "날갯짓 한 번에 작은 빛이 흩어진다. 죽은 표본도 한참을 빛난다."
+  },
+  {
+    "id": "MAT_LODESTONE_TOOTH",
+    "name": "자철 톱니",
+    "tier": 2,
+    "tags": {
+      "function": "보존",
+      "element": "자",
+      "form": "광물"
+    },
+    "source": "전투드랍(헛도는 톱니바퀴)",
+    "lore": "떨어져 나온 뒤에도 돌던 쪽으로 조금씩 돌아눕는다. 못이며 바늘이 자꾸 따라온다."
+  },
+  {
+    "id": "MAT_CRYSTAL_BUTTERFLY_FIRED",
+    "name": "빛날개",
+    "tier": 1,
+    "tags": {
+      "function": "부여",
+      "element": "광",
+      "form": "유기"
+    },
+    "source": "가공(수정나비→가마)"
+  },
+  {
+    "id": "MAT_CRYSTAL_BUTTERFLY_CRUSHED",
+    "name": "나비 비늘가루",
+    "tier": 1,
+    "tags": {
+      "function": "분산",
+      "element": "광",
+      "form": "분말"
+    },
+    "source": "가공(수정나비→분쇄)"
+  },
+  {
+    "id": "MAT_LODESTONE_TOOTH_FIRED",
+    "name": "잠잠한 톱니",
+    "tier": 2,
+    "tags": {
+      "function": "보존",
+      "element": null,
+      "form": "광물"
+    },
+    "source": "가공(자철 톱니→가마)"
+  },
+  {
+    "id": "MAT_LODESTONE_TOOTH_CRUSHED",
+    "name": "자철 가루",
+    "tier": 2,
+    "tags": {
+      "function": "보존",
+      "element": "자",
+      "form": "분말"
+    },
+    "source": "가공(자철 톱니→분쇄)"
+  },
+  {
+    "id": "MAT_CRYSTAL_BUTTERFLY_COMPRESSED",
+    "name": "나비결정",
+    "tier": 1,
+    "tags": {
+      "function": "전도",
+      "element": "광",
+      "form": "결정"
+    },
+    "source": "가공(수정나비→압축)"
+  },
+  {
+    "id": "MAT_LODESTONE_TOOTH_COMPRESSED",
+    "name": "자철 결정",
+    "tier": 2,
+    "tags": {
+      "function": "보존",
+      "element": "자",
+      "form": "결정"
+    },
+    "source": "가공(자철 톱니→압축)"
   },
   {
     "id": "MAT_IRON_ORE_FIRED",
@@ -241,7 +331,7 @@
         "가공성"
       ],
       "element": [
-        "광"
+        "자"
       ],
       "form": [
         "유기",
@@ -334,9 +424,7 @@
       "function": [
         "가공성"
       ],
-      "element": [
-        "광"
-      ],
+      "element": [],
       "form": [
         "유기",
         "액체"
@@ -384,7 +472,7 @@
       ],
       "element": [
         "식",
-        "광"
+        "자"
       ],
       "form": [
         "식물",
@@ -577,8 +665,7 @@
         "가공성"
       ],
       "element": [
-        "식",
-        "광"
+        "식"
       ],
       "form": [
         "식물",
@@ -604,8 +691,7 @@
         "가공성"
       ],
       "element": [
-        "식",
-        "광"
+        "식"
       ],
       "form": [
         "식물",
@@ -630,9 +716,7 @@
         "가공성",
         "억제"
       ],
-      "element": [
-        "광"
-      ],
+      "element": [],
       "form": [
         "유기",
         "식물"
@@ -733,7 +817,7 @@
       ],
       "element": [
         "열",
-        "광"
+        "자"
       ],
       "form": [
         "광물",

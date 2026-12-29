@@ -31,6 +31,27 @@ def_per_floor,1
 base_spd,4
 spd_per_floor,1
 
+; === 헛도는 톱니바퀴 (적 전용, 기관부) ===
+; 능력치 = base + 층 x per_floor. def_other: 자(磁)를 뺀 나머지 원소 내성, own_element_add: 자 내성 = 방어 + 이 값
+[gear_scaling]
+base_hp,50
+hp_per_floor,28
+base_atk,24
+atk_per_floor,3
+base_def,10
+def_per_floor,1
+base_spd,6
+spd_per_floor,0
+def_other,4
+own_element_add,12
+
+; 튕기는 라운드 / 감는 라운드를 번갈아 반복한다 (감는 동안은 때리지 않는다)
+; closed_damage_mult / open_damage_mult: 튕길 때 / 감을 때 받는 피해 배율 (던지는 물약 포함), release_mult: 튕길 때 주는 피해 배율
+[gear_pattern]
+closed_damage_mult,0.25
+open_damage_mult,1
+release_mult,3
+
 ; === AP 시스템 ===
 [ap_system]
 min_ap,2
@@ -49,10 +70,12 @@ min_damage,1
 [drop_rates]
 unit_main_drop_rate,0.6
 unit_bonus_drop_rate,0.25
-unit_slime_chance,0.15
+; boss_spring_qty: 보스를 잡을 때마다 확정으로 주는 스프링 개수 (압축기에 1개 필요)
 boss_spring_qty,1
 boss_slime_qty_min,5
 boss_slime_qty_max,8
+gear_tooth_qty_min,1
+gear_tooth_qty_max,2
 
 ; === 커맨더 시스템 ===
 [commander]

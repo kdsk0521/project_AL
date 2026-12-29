@@ -113,6 +113,7 @@ module.exports = function (App) {
       this.print(this.NO_AP_TEXT, 'error');
       return;
     }
+    if (this._askLastSpring([this._processingMatId], 1, function () { this.handleCraftingProcessEq(cmd); }, this.showCrafting)) return;
     var result = this.crafting.processMaterial(this._processingMatId, equipId);
 
     if (!result.success) {
@@ -227,6 +228,7 @@ module.exports = function (App) {
       this.print(this.NO_AP_TEXT, 'error');
       return;
     }
+    if (this._askLastSpring([this._combineMatA, this._combineMatB], 1, function () { this.handleCraftingCombineB(cmd); }, this.showCrafting)) return;
     var result = this.crafting.combine(this._combineMatA, this._combineMatB);
 
     if (!result.success) {
@@ -346,6 +348,32 @@ module.exports = function (App) {
     this.updateStatus();
     var self = this;
     this.keepMessages(function () { self.showRecipeList(); });
+  };
+
+  // 마지막 스프링이면 묻고 true. '쓴다'를 고르면 go를 다시 부르고, 그때는 묻지 않는다
+  App.prototype._askLastSpring = function (matIds, qtyEach, go, cancel) {
+    if (this._springOk || !this.crafting.usesLastSpring(matIds, qtyEach)) return false;
+    this._springGo = go;
+    this._springCancel = cancel;
+    this.currentScreen = 'spring_confirm';
+    this.printBlank();
+    this.print('스프링이 손안에서 천천히 되감긴다. 남은 건 이것뿐이다.', 'lore');
+    this.print('압축기를 만들려면 스프링이 하나 필요하다. 여기에 써버릴까? (보스를 다시 잡으면 또 얻는다)', 'system');
+    this.printOption('1', '  1. 그래도 쓴다');
+    this.printOption('0', '  0. 남겨 둔다');
+    this.setActions([{key:'1', label:'쓴다'}, {key:'0', label:'남겨 둔다'}]);
+    return true;
+  };
+
+  App.prototype.handleSpringConfirm = function (cmd) {
+    if (cmd === '1') {
+      this._springOk = true;
+      try { this._springGo(); } finally { this._springOk = false; }
+    } else if (cmd === '0') {
+      this._springCancel();
+    } else {
+      this.print('1 또는 0을 입력하세요.', 'error');
+    }
   };
 
   App.prototype.handleCraftResult = function (cmd) {

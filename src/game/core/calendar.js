@@ -116,7 +116,7 @@ class CalendarPart {
   processWorkshopAuto(level) {
     const results = [];
     const maxProcesses = level * this.balance.num('economy.csv', 'workshop_auto', 'processes_per_level');
-    const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE'];
+    const processable = ['MAT_HERB', 'MAT_CATALYST_HERB', 'MAT_IRON_ORE', 'MAT_MAGIC_STONE', 'MAT_POISON_FISH', 'MAT_SLIME_CORE', 'MAT_CRYSTAL_BUTTERFLY', 'MAT_LODESTONE_TOOTH'];
 
     // Lv1: 가마만, Lv2: 가마+분쇄, Lv3: 가마+분쇄+압축
     const availEquip = ['furnace'];
