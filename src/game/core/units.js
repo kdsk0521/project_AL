@@ -16,15 +16,15 @@ class UnitsPart {
       primaryElement: unitDef.primaryElement,
       secondaryElement: unitDef.secondaryElement,
 
-      // Combat stats (base from category + level scaling)
+      // 능력치 — 레벨은 체력만 올린다. 장비는 refreshUnitStats가 더한다
       hp: unitDef.baseStats.hp,
       maxHp: unitDef.baseStats.hp,
       atk: unitDef.baseStats.atk,
       def: unitDef.baseStats.def,
       spd: unitDef.baseStats.spd,
 
-      // Defense profile (6 slots)
-      defenseProfile: this.calcDefenseProfile(unitDef),
+      // Defense profile (물리 + 원소 내성)
+      defenseProfile: this.calcDefenseProfile(unitDef, unitDef.baseStats.def),
 
       // Traits - normalize to ID strings
       traits: [
@@ -73,21 +73,46 @@ class UnitsPart {
     };
   }
 
-  calcDefenseProfile(unitDef) {
-    // Primary element: high resist, secondary: medium, rest: low
-    const elements = ['\uC5F4', '\uC704', '\uB3D9', '\uAD11', '\uC2DD'];
-    const profile = { physical: 5, '\uC5F4': 5, '\uC704': 5, '\uB3D9': 5, '\uAD11': 5, '\uC2DD': 5 };
-    const base = unitDef.level;
+  // 맨몸 능력치 — 유닛과 적이 같이 쓰는 계산식 (combat.csv [category_stats], [stat_tags])
+  unitBaseStats({ category, level, primaryElement, secondaryElement, sigil }) {
+    const base = this.categoryStats(category, '요괴');
+    const stats = { hp: base.base_hp + level * base.growth_hp, atk: base.base_atk, def: base.base_def, spd: base.base_spd };
+    const tags = { 주원소: primaryElement, 부원소: secondaryElement, 인: sigil };
+    for (const row of this.balance.getRows('combat.csv', 'stat_tags')) {
+      if (tags[row.kind] !== row.tag) continue;
+      stats.atk += row.atk;
+      stats.def += row.def;
+      stats.spd += row.spd;
+    }
+    return stats;
+  }
 
-    profile.physical = base + 3;
-    for (const el of elements) {
-      if (el === unitDef.primaryElement) {
-        profile[el] = base + 15;
-      } else if (el === unitDef.secondaryElement) {
-        profile[el] = base + 8;
-      } else {
-        profile[el] = base + 3;
-      }
+  // 레벨·장비가 바뀌면 능력치를 다시 계산한다. 남은 체력의 비율은 그대로 둔다
+  refreshUnitStats(unit) {
+    const stats = this.unitBaseStats(unit);
+    for (const itemId of Object.values(unit.equipment || {})) {
+      const item = itemId && this.data.materials.find(m => m.id === itemId);
+      const effect = item && item.effect;
+      if (!effect) continue;
+      if (effect.type === 'atkUp') stats.atk += effect.value;
+      if (effect.type === 'defUp') stats.def += effect.value;
+    }
+    const ratio = unit.maxHp ? unit.hp / unit.maxHp : 1;
+    unit.maxHp = stats.hp;
+    unit.hp = Math.min(stats.hp, Math.ceil(stats.hp * ratio));
+    unit.atk = stats.atk;
+    unit.def = stats.def;
+    unit.spd = stats.spd;
+    unit.defenseProfile = this.calcDefenseProfile(unit, stats.def);
+    return unit;
+  }
+
+  // 속성별 방어: 물리는 방어 그대로, 주 원소와 부 원소는 내성이 더 높다 (combat.csv [element_resist])
+  calcDefenseProfile({ primaryElement, secondaryElement }, def) {
+    const resist = key => this.balance.num('combat.csv', 'element_resist', key);
+    const profile = { physical: def };
+    for (const el of ['열', '위', '동', '광', '식']) {
+      profile[el] = def + (el === primaryElement ? resist('primary') : el === secondaryElement ? resist('secondary') : 0);
     }
     return profile;
   }
@@ -109,12 +134,8 @@ class UnitsPart {
     if (totalExp < unit.level * 100) return null;
 
     unit.level++;
-    const g = this.categoryStats(unit.category, '정령');
-    unit.maxHp += g.growth_hp;
+    this.refreshUnitStats(unit);
     unit.hp = unit.maxHp;
-    unit.atk += g.growth_atk;
-    unit.def += g.growth_def;
-    unit.spd += g.growth_spd;
     return { leveled: true, newLevel: unit.level };
   }
 

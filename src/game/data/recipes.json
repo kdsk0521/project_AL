@@ -118,7 +118,7 @@
           "유기"
         ]
       },
-      "effect": "유닛 장착. 물리공격 상승",
+      "effect": { "type": "atkUp", "value": 9, "desc": "유닛 장착. 공격 +9" },
       "knownFromStart": true,
       "lore": "슬라임핵이 진동을 전달해 날을 세운다.",
       "resultId": "ITEM_BASIC_WEAPON"
@@ -148,7 +148,7 @@
           "광물"
         ]
       },
-      "effect": "유닛 장착. 물리방어 상승",
+      "effect": { "type": "defUp", "value": 9, "desc": "유닛 장착. 방어 +9" },
       "knownFromStart": true,
       "lore": "경화된 슬라임이 충격을 흡수한다.",
       "resultId": "ITEM_BASIC_ARMOR"

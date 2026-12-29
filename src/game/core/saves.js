@@ -31,6 +31,7 @@ class SavesPart {
         this.state = JSON.parse(saveData);
         this.ensureV2State();
         this.resetItemList();
+        this.state.ownedUnits.forEach(u => this.refreshUnitStats(u)); // 예전 세이브의 능력치를 지금 계산식으로 맞춘다
         return true;
       }
       return false;

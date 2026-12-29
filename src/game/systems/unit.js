@@ -619,29 +619,18 @@ class UnitSystem {
 
     // Unequip current
     if (unit.equipment[slot]) {
-      const old = this.engine.data.materials.find(m => m.id === unit.equipment[slot]);
-      this._applyEquipEffect(unit, old, -1);
       this.engine.addMaterial(unit.equipment[slot], 1);
     }
 
     this.engine.removeMaterial(itemId, 1);
     unit.equipment[slot] = itemId;
 
-    // Apply stat changes
-    this._applyEquipEffect(unit, item, 1);
+    this.engine.refreshUnitStats(unit);
 
     return {
       success: true,
       message: `${unit.name}에게 ${item.name}을(를) 장착했다.`
     };
-  }
-
-  // 장비 능력치를 더하거나(1) 뺀다(-1)
-  _applyEquipEffect(unit, item, sign) {
-    const effect = item && item.effect;
-    if (!effect) return;
-    if (effect.type === 'atkUp') unit.atk += sign * effect.value;
-    if (effect.type === 'defUp') unit.def += sign * effect.value;
   }
 
   // Deliver unit to compendium (납품)
